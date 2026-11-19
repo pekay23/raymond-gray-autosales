@@ -1,6 +1,6 @@
 # Production Auth and Deployment Setup — Owner Review
 
-**Status:** prepared for review; no new Auth users, realms, clients, or production credentials have been created by this plan.
+**Status:** the Vercel deployment token is stored in GitHub; Auth realm/client creation and user invitations remain pending.
 
 This is the concrete change plan required by `C:\Projects\raymond-gray-auth\AGENTS.md` before production secret-store changes or user provisioning. Review the exact issuer/client/callback, realm access, invite and password flow, deployment token scope, and public receipt label below before those operations are applied.
 
@@ -11,7 +11,7 @@ This is the concrete change plan required by `C:\Projects\raymond-gray-auth\AGEN
 - Project: `raymond-gray-autosales`; production hostname: `autosales.raymond-gray.org`.
 - GitHub repository: `pekay23/raymond-gray-autosales` (private).
 - The two IDs above were verified against the connected Vercel account and are already stored as GitHub Actions repository secrets `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
-- After review, create a fresh Vercel deployment token from the Vercel account, scoped to the Raymond Gray team and this project where the Vercel UI permits. Store it directly as GitHub Actions secret `VERCEL_TOKEN`. Do not copy a token from a project `.env` file or commit it. The currently available local CLI credential expires on 20 November 2026 and is not suitable for CI.
+- The owner explicitly directed reuse of an existing full-access Vercel token from one of the named projects. It is stored as GitHub Actions secret `VERCEL_TOKEN`; its value is never written here. The currently available local CLI credential expires on 20 November 2026 and is not suitable for CI.
 - Keep the confidential Auth client secret in the Vercel Production environment as `OIDC_CLIENT_SECRET`. Keep the immutable approved Auth subjects in Vercel Production as `AUTOSALES_ALLOWED_SUBJECTS` (comma-separated exact `sub` values, never email addresses). The current GitHub deployment gate also expects these names as GitHub repository secrets; if this duplication is not desired, change the gate to verify their presence in Vercel Production through the CLI without printing values before enabling deployment.
 - The database URL and Auth client secret must not be printed, committed, or added to workflow logs.
 
@@ -40,7 +40,7 @@ No VMMS, platform, remote-support or vehicle-services realm memberships are adde
 
 Approve this exact production change set before it is applied:
 
-1. Create the Vercel token and store `VERCEL_TOKEN` in the private GitHub repository secrets alongside the already configured IDs.
+1. Vercel project and team IDs plus the owner-requested full-access token are stored in the private GitHub repository secrets.
 2. Register the confidential Auto Sales OIDC client with the exact issuer, client ID, callback, post-logout URI and scopes above; store its client secret in Vercel Production.
 3. Create the `raymond-gray-autosales` access realm and issue the two individual, verified-email invitations above; grant no other realm access.
 4. After each recipient completes verified enrollment and MFA, set their own password and add their exact OIDC subject to `AUTOSALES_ALLOWED_SUBJECTS` in Vercel Production (and GitHub only if retaining the current duplicated-secret deploy gate).
