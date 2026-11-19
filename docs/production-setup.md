@@ -2,6 +2,8 @@
 
 This record captures the implementation and connection checklist for the Auto Sales production deployment.
 
+Production Auth client registration, Vercel deployment token creation, and the requested two-user realm invitations are pending owner review of the exact plan in [production-auth-onboarding-review.md](production-auth-onboarding-review.md). The app prints the generic staff label “Sales Representative” on payment receipts; the authenticated OIDC subject remains available in the internal audit record and personal email addresses are not printed.
+
 ## Identity provider client
 
 - Owner: Raymond Gray Limited, Auto Sales operations
