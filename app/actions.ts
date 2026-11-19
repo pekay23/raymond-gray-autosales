@@ -6,12 +6,13 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { calculateTotals } from "@/lib/receipt-domain.mjs";
 
-const line = z.object({ sku: z.string().max(80), description: z.string().min(1).max(300), unit: z.string().max(24), quantity: z.number().positive().max(100_000), unitPrice: z.number().nonnegative().max(100_000_000) });
+const cents = (max: number, allowZero = true) => z.number().finite().max(max).refine((value) => value >= (allowZero ? 0 : 0.01) && Math.abs(value * 100 - Math.round(value * 100)) < 1e-7, "Enter an amount with no more than two decimal places.");
+const line = z.object({ sku: z.string().max(80), description: z.string().min(1).max(300), unit: z.string().max(24), quantity: z.number().positive().max(100_000), unitPrice: cents(100_000_000) });
 const payload = z.object({
   id: z.string().uuid().optional(), documentDate: z.string().date(),
   customer: z.object({ name: z.string().max(200), contact: z.string().max(120), phone: z.string().max(80), address: z.string().max(500), deliveryAddress: z.string().max(500), vehicle: z.string().max(200), orderRef: z.string().max(100) }),
-  lines: z.array(line).max(12), delivery: z.object({ method: z.string().max(100), amount: z.number().nonnegative().max(10_000_000) }), tax: z.number().nonnegative().max(100_000_000).default(0),
-  payment: z.object({ amountPaid: z.number().nonnegative().max(100_000_000) }), notes: z.string().max(2000),
+  lines: z.array(line).max(12), delivery: z.object({ method: z.string().max(100), amount: cents(10_000_000) }), tax: cents(100_000_000).default(0),
+  payment: z.object({ amountPaid: cents(100_000_000), method: z.string().max(80).optional(), reference: z.string().max(120).optional() }), notes: z.string().max(2000),
 });
 
 export async function saveDraft(input: unknown) {
@@ -48,7 +49,10 @@ export async function issueDraft(id: string) {
     const year = Number(String(row.document_date).slice(0,4)) || new Date().getUTCFullYear();
     const documentNumber = `RG-INV-${year}-${invoiceSeq.rows[0].n.padStart(6,"0")}`;
     const totals = row.totals as { total: number; balance: number };
-    const payment = row.payment as { amountPaid?: number };
+    const payment = row.payment as { amountPaid?: number; method?: string; reference?: string };
+    if (Number(totals.total) <= 0) throw new Error("Invoice total must be greater than zero.");
+    if ((payment.amountPaid ?? 0) > Number(totals.total)) throw new Error("Amount paid cannot exceed the invoice total.");
+    if ((payment.amountPaid ?? 0) > 0 && !payment.method?.trim()) throw new Error("Choose a payment method before issuing a receipt.");
     let receiptNumber: string | null = null;
     if ((payment.amountPaid ?? 0) > 0) {
       const receiptSeq = await client.query<{ n: string }>("SELECT nextval('autosales_receipt_number_seq') AS n");
@@ -56,7 +60,7 @@ export async function issueDraft(id: string) {
     }
     const status = totals.total > 0 && totals.balance <= 0 ? "paid" : "issued";
     await client.query("UPDATE receipts SET status=$1, document_number=$2, receipt_number=$3, issued_at=now(), issued_by_subject=$4, updated_at=now() WHERE id=$5", [status, documentNumber, receiptNumber, subject, id]);
-    if (receiptNumber && (payment.amountPaid ?? 0) > 0) await client.query("INSERT INTO receipt_payments (invoice_id,receipt_number,recorded_by_subject,amount,method) VALUES ($1,$2,$3,$4,$5)", [id, receiptNumber, subject, payment.amountPaid, "Initial payment"]);
+    if (receiptNumber && (payment.amountPaid ?? 0) > 0) await client.query("INSERT INTO receipt_payments (invoice_id,receipt_number,recorded_by_subject,amount,method,reference) VALUES ($1,$2,$3,$4,$5,$6)", [id, receiptNumber, subject, payment.amountPaid, payment.method, payment.reference ?? ""]);
     await client.query("COMMIT");
     revalidatePath("/");
     return { id, status, documentNumber, receiptNumber };
@@ -79,7 +83,7 @@ export async function recordPayment(id: string, amount: number, method: string, 
   const session = await auth();
   const subject = (session as typeof session & { subject?: string } | null)?.subject;
   if (!subject) throw new Error("Sign in with an approved AutoSales account to continue.");
-  const paymentInput = z.object({ amount:z.number().positive().max(100_000_000), method:z.string().min(1).max(80), reference:z.string().max(120) }).parse({amount,method,reference});
+  const paymentInput = z.object({ amount:cents(100_000_000,false), method:z.string().min(1).max(80), reference:z.string().max(120) }).parse({amount,method,reference});
   const client=await db.connect();
   try {
     await client.query("BEGIN");
