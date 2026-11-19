@@ -21,34 +21,53 @@ jobs:
       - run: npm run build
 
   deploy-production:
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' &&
-      secrets.VERCEL_PROJECT_ID != '' && secrets.OIDC_CLIENT_SECRET != '' &&
-      secrets.AUTOSALES_ALLOWED_SUBJECTS != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: verify
     runs-on: ubuntu-latest
     steps:
+      - name: Check deployment credentials
+        id: credentials
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          OIDC_CLIENT_SECRET: ${{ secrets.OIDC_CLIENT_SECRET }}
+          AUTOSALES_ALLOWED_SUBJECTS: ${{ secrets.AUTOSALES_ALLOWED_SUBJECTS }}
+        run: |
+          if [[ -n "$VERCEL_TOKEN" && -n "$VERCEL_ORG_ID" && -n "$VERCEL_PROJECT_ID" && -n "$OIDC_CLIENT_SECRET" && -n "$AUTOSALES_ALLOWED_SUBJECTS" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Production deployment skipped: required Vercel/Auth secrets are not configured."
+          fi
       - uses: actions/checkout@v4
+        if: steps.credentials.outputs.ready == 'true'
       - uses: actions/setup-node@v4
+        if: steps.credentials.outputs.ready == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.credentials.outputs.ready == 'true'
       - run: npm install --global vercel@latest
+        if: steps.credentials.outputs.ready == 'true'
       - name: Pull production settings
+        if: steps.credentials.outputs.ready == 'true'
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       - name: Build production deployment
+        if: steps.credentials.outputs.ready == 'true'
         run: vercel build --prod --token="$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       - name: Deploy to production
+        if: steps.credentials.outputs.ready == 'true'
         run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
