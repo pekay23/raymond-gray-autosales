@@ -1,8 +1,8 @@
 # Production setup and review record
 
-This record captures the implementation and connection checklist for the Auto Sales production deployment.
+This record captures the current Auto Sales production identity and hosting configuration.
 
-Production Auth client registration, Vercel deployment token creation, and the requested two-user realm invitations are pending owner review of the exact plan in [production-auth-onboarding-review.md](production-auth-onboarding-review.md). The app prints the generic staff label “Sales Representative” on payment receipts; the authenticated OIDC subject remains available in the internal audit record and personal email addresses are not printed.
+Production Auth client registration and the Vercel deployment are complete. Auth realm membership controls app access; the app prints the generic staff label “Sales Representative” on payment receipts. The authenticated OIDC subject remains available in the internal audit record and personal email addresses are not printed.
 
 ## Identity provider client
 
@@ -13,7 +13,7 @@ Production Auth client registration, Vercel deployment token creation, and the r
 - Post-logout: local `/login`; central logout behavior and exact URI to be confirmed against the deployed provider
 - Scopes: `openid profile email`
 - Protocol: maintained Auth.js OIDC integration; authorization code with state, nonce and PKCE; server-managed session
-- Product access: exact OIDC subjects approved in `AUTOSALES_ALLOWED_SUBJECTS`; no signup or access based on email
+- Product access: active membership in the shared Auth AutoSales realm; no app-local account allowlist or public signup
 - Secret owner and rotation: unassigned
 - Session: eight hours; Secure, HttpOnly, same-site framework-managed cookies in production
 - Review date: pending
@@ -30,9 +30,8 @@ The shared-auth contract requires exact callback/logout registration and indepen
 - Migration: `db/001_receipts.sql`
 - Database credentials must be kept as Vercel encrypted environment variables and GitHub Actions must not receive the production database URL.
 - Custom hostname: `autosales.raymond-gray.org`; Vercel domain configured and Cloudflare CNAME points to `cname.vercel-dns.com` with proxy disabled.
-- Vercel runs `npm run verify:deployment` (tests, lint and production build) as its build command and automatic preview deployments are disabled. Production builds are skipped until `OIDC_CLIENT_SECRET` and `AUTOSALES_ALLOWED_SUBJECTS` are populated.
-- GitHub Actions workflow `.github/workflows/ci.yml` runs tests, lint and build for pull requests and pushes to `main`. It deploys with the Vercel CLI only when verification succeeds and the `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `OIDC_CLIENT_SECRET`, and `AUTOSALES_ALLOWED_SUBJECTS` repository secrets are present.
-- `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are stored as GitHub repository secrets. A durable Vercel access token is not available through the connected account tools. The locally authenticated Vercel CLI credential expires on 2026-11-20 and was not copied into GitHub. Create a long-lived, narrowly scoped Vercel token in the Vercel dashboard and add it as `VERCEL_TOKEN` directly in GitHub repository settings. Add the reviewed Auth client secret and approved subject IDs there only after Auth production registration is approved; configure the corresponding values in Vercel production environment variables as well.
+- Vercel Production has the OIDC issuer, client ID, and encrypted client secret. The obsolete `AUTOSALES_ALLOWED_SUBJECTS` Production variable has been removed.
+- No per-user OIDC subject allowlist is required in Vercel or GitHub. Realm membership is administered in the shared Auth service; the confidential client secret remains in Vercel Production.
 - This GitHub account's current plan rejected required rulesets on a private repository. GitHub Actions runs checks on pull requests, but GitHub does not enforce them as merge requirements on this plan. The workflow's production job itself depends on successful checks.
 
 ## Invoice defaults from the supplied workbook
@@ -44,4 +43,4 @@ The shared-auth contract requires exact callback/logout registration and indepen
 5. Terms and payment instructions: due on receipt. Stanbic Bank, Head Office Branch; Raymond Gray Limited; account `9040001776511`; bank transfer or cheque.
 6. Payment receipt records include the authenticated staff subject, amount, method, reference, timestamp and receipt number.
 
-These values follow the supplied workbook. Access remains limited to immutable OIDC subjects explicitly listed in `AUTOSALES_ALLOWED_SUBJECTS`.
+These values follow the supplied workbook. Auth realm membership authorizes entry to the app; AutoSales's existing business rules continue to govern invoice and receipt operations.

@@ -1,4 +1,6 @@
-# Production Auth and Deployment Setup — Owner Review
+# Archived: Production Auth and Deployment Setup — Owner Review
+
+**Status:** Archived on 20 November 2026. This approval plan is superseded by the live shared Auth OIDC integration documented in [production-setup.md](production-setup.md). The app-local subject allowlist described below is no longer used.
 
 **Status:** the Vercel deployment token is stored in GitHub; Auth realm/client creation and user invitations remain pending.
 

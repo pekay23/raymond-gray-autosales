@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateTotals, isApprovedSubject } from "../lib/receipt-domain.mjs";
+import { calculateTotals } from "../lib/receipt-domain.mjs";
 import { toCsv, toExcelXml } from "../lib/exports.mjs";
 
 test("receipt totals include quantity, delivery, and amount paid", () => {
@@ -16,13 +16,6 @@ test("zero values remain zero and an overpayment remains visible", () => {
 
 test("money is rounded to two decimal places at line and total level", () => {
   assert.deepEqual(calculateTotals([{ quantity: 3, unitPrice: 0.1 }], 0.2, 0), { subtotal: 0.3, total: 0.5, balance: 0.5 });
-});
-
-test("access requires an exact approved OIDC subject", () => {
-  const allowed = new Set(["central-subject-123"]);
-  assert.equal(isApprovedSubject("central-subject-123", allowed), true);
-  assert.equal(isApprovedSubject("other-subject", allowed), false);
-  assert.equal(isApprovedSubject(undefined, allowed), false);
 });
 
 test("CSV export quotes fields and blocks spreadsheet formula injection", () => {

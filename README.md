@@ -1,6 +1,6 @@
 # Raymond Gray Auto Sales
 
-Internal invoice workspace for Raymond Gray automotive parts sales. The app uses the shared Raymond Gray OIDC issuer, a locally approved subject allowlist, and Neon Postgres for saved draft invoices.
+Internal invoice workspace for Raymond Gray automotive parts sales. Sign-in uses the shared Raymond Gray Auth OIDC service; Auth grants access through the AutoSales realm. The app keeps its own server-side session and Neon Postgres stores saved draft invoices.
 
 ## Current operating status
 
@@ -9,8 +9,8 @@ The workspace generates sequentially numbered sales invoices and payment receipt
 ## Local setup
 
 1. Copy `.env.example` to `.env.local` and fill in the OIDC client and Neon connection settings.
-2. Add approved immutable OIDC `sub` values to `AUTOSALES_ALLOWED_SUBJECTS`. Do not use email as the access key.
+2. Ask an Auth administrator to invite the account to the AutoSales realm. Do not add an app-local email or subject allowlist.
 3. Apply `db/001_receipts.sql` to the AutoSales Neon database.
 4. Run `npm ci`, `npm test`, `npm run lint`, and `npm run build`.
 
-Production requires an exact confidential OIDC callback and post-logout registration for this app. The provider client is not registered yet; see `docs/production-setup.md`.
+Production OIDC registration and the `autosales.raymond-gray.org` callback are configured. See `docs/production-setup.md` for the current deployment details.

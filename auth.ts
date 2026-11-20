@@ -1,9 +1,7 @@
 import NextAuth from "next-auth";
 import type { JWT } from "next-auth/jwt";
-import { isApprovedSubject } from "@/lib/receipt-domain.mjs";
 
 const issuer = process.env.OIDC_ISSUER ?? "https://auth.raymond-gray.org/api/auth";
-const permitted = new Set((process.env.AUTOSALES_ALLOWED_SUBJECTS ?? "").split(",").map((x) => x.trim()).filter(Boolean));
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -16,9 +14,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     checks: ["pkce", "state", "nonce"],
   }],
   callbacks: {
-    async signIn({ profile }) {
-      return isApprovedSubject(profile?.sub, permitted);
-    },
     async jwt({ token, profile }) {
       if (profile?.sub) (token as JWT & { subject?: string }).subject = profile.sub;
       return token;
