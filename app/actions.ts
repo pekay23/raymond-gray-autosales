@@ -10,7 +10,7 @@ const cents = (max: number, allowZero = true) => z.number().finite().max(max).re
 const line = z.object({ sku: z.string().max(80), description: z.string().min(1).max(300), unit: z.string().max(24), quantity: z.number().positive().max(100_000), unitPrice: cents(100_000_000) });
 const payload = z.object({
   id: z.string().uuid().optional(), documentDate: z.string().date(),
-  customer: z.object({ name: z.string().max(200), contact: z.string().max(120), phone: z.string().max(80), address: z.string().max(500), deliveryAddress: z.string().max(500), vehicle: z.string().max(200), orderRef: z.string().max(100) }),
+  customer: z.object({ name: z.string().max(200), contact: z.string().max(120), email: z.string().max(254).email().or(z.literal("")), phone: z.string().max(80), address: z.string().max(500), deliveryAddress: z.string().max(500), vehicle: z.string().max(200), orderRef: z.string().max(100) }),
   lines: z.array(line).max(12), delivery: z.object({ method: z.string().max(100), amount: cents(10_000_000) }), tax: cents(100_000_000).default(0),
   payment: z.object({ amountPaid: cents(100_000_000), method: z.string().max(80).optional(), reference: z.string().max(120).optional() }), notes: z.string().max(2000),
 });

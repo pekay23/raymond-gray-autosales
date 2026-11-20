@@ -10,3 +10,5 @@
   .paper-head,.paper-meta,.paper-customer,.paper-items,.paper-bottom,.payment-band,.payment-placeholder,.paper-footer{break-inside:avoid}
   .paper-table-row{break-inside:avoid}
 }
+.preview-header{display:block}.preview-header>div:first-child{margin-bottom:8px}.preview-header .export-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px;max-width:100%}.preview-header .export-actions button{border:1px solid #d5e0e5;border-radius:4px;background:#fff;padding:7px 9px;color:#506876;font:500 8px 'DM Mono',monospace;white-space:nowrap}
+@media(max-width:560px){.preview-header .export-actions{max-width:100%;justify-content:flex-start}.preview-header .export-actions button{padding:6px 7px;font-size:7px}}
