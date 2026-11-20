@@ -9,10 +9,10 @@ import { calculateTotals } from "@/lib/receipt-domain.mjs";
 const cents = (max: number, allowZero = true) => z.number().finite().max(max).refine((value) => value >= (allowZero ? 0 : 0.01) && Math.abs(value * 100 - Math.round(value * 100)) < 1e-7, "Enter an amount with no more than two decimal places.");
 const line = z.object({ sku: z.string().max(80), description: z.string().min(1).max(300), unit: z.string().max(24), quantity: z.number().positive().max(100_000), unitPrice: cents(100_000_000) });
 const payload = z.object({
-  id: z.string().uuid().optional(), documentDate: z.string().date(),
-  customer: z.object({ name: z.string().max(200), contact: z.string().max(120), email: z.string().max(254).email().or(z.literal("")), phone: z.string().max(80), address: z.string().max(500), deliveryAddress: z.string().max(500), vehicle: z.string().max(200), orderRef: z.string().max(100) }),
+  id: z.string().uuid().optional(), documentDate: z.string().date(), dueDate: z.string().date().optional(),
+  customer: z.object({ name: z.string().max(200), contact: z.string().max(120), email: z.string().max(254).email().or(z.literal("")), phone: z.string().max(80), address: z.string().max(500), deliveryAddress: z.string().max(500), vehicle: z.string().max(200), registration: z.string().max(80).optional(), orderRef: z.string().max(100), tin: z.string().max(80).optional() }),
   lines: z.array(line).max(12), delivery: z.object({ method: z.string().max(100), amount: cents(10_000_000) }), tax: cents(100_000_000).default(0),
-  payment: z.object({ amountPaid: cents(100_000_000), method: z.string().max(80).optional(), reference: z.string().max(120).optional() }), notes: z.string().max(2000),
+  payment: z.object({ amountPaid: cents(100_000_000), method: z.string().max(80).optional(), reference: z.string().max(120).optional() }), notes: z.string().max(2000), salesRep: z.string().max(120).optional(),
 });
 
 export async function saveDraft(input: unknown) {
@@ -22,10 +22,10 @@ export async function saveDraft(input: unknown) {
   const data = payload.parse(input);
   const calculated = calculateTotals(data.lines, data.delivery.amount + data.tax, data.payment.amountPaid);
   const { subtotal, total, balance } = calculated;
-  const values = [subject, data.documentDate, JSON.stringify(data.customer), JSON.stringify(data.lines), JSON.stringify(data.delivery), JSON.stringify(data.payment), data.notes, JSON.stringify({ subtotal, total, balance, tax: data.tax })];
+  const values = [subject, data.documentDate, data.dueDate ?? null, JSON.stringify(data.customer), JSON.stringify(data.lines), JSON.stringify(data.delivery), JSON.stringify(data.payment), data.notes, JSON.stringify({ subtotal, total, balance, tax: data.tax }), data.salesRep ?? null];
   const result = data.id
-    ? await db.query("UPDATE receipts SET updated_at=now(), document_date=$2, customer=$3, lines=$4, delivery=$5, payment=$6, notes=$7, totals=$8 WHERE id=$9 AND created_by_subject=$1 AND status='draft' RETURNING id", [...values, data.id])
-    : await db.query("INSERT INTO receipts (created_by_subject,document_date,customer,lines,delivery,payment,notes,totals) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id", values);
+    ? await db.query("UPDATE receipts SET updated_at=now(), document_date=$2, due_date=$3, customer=$4, lines=$5, delivery=$6, payment=$7, notes=$8, totals=$9, sales_rep=$10 WHERE id=$11 AND created_by_subject=$1 AND status='draft' RETURNING id", [...values, data.id])
+    : await db.query("INSERT INTO receipts (created_by_subject,document_date,due_date,customer,lines,delivery,payment,notes,totals,sales_rep) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id", values);
   if (!result.rowCount) throw new Error("Draft not found or access denied.");
   revalidatePath("/");
   return { id: result.rows[0].id };
@@ -74,7 +74,7 @@ export async function loadInvoice(id: string) {
   const session = await auth();
   const subject = (session as typeof session & { subject?: string } | null)?.subject;
   if (!subject) throw new Error("Sign in with an approved AutoSales account to continue.");
-  const result = await db.query("SELECT id, document_number, receipt_number, status, document_date, customer, lines, delivery, payment, notes, totals FROM receipts WHERE id=$1 AND created_by_subject=$2", [id, subject]);
+  const result = await db.query("SELECT id, document_number, receipt_number, status, document_date, due_date, customer, lines, delivery, payment, notes, totals, sales_rep FROM receipts WHERE id=$1 AND created_by_subject=$2", [id, subject]);
   if (!result.rowCount) throw new Error("Invoice not found or access denied.");
   return result.rows[0];
 }

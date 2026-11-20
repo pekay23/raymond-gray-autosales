@@ -9,12 +9,14 @@ CREATE TABLE IF NOT EXISTS receipts (
   issued_at timestamptz,
   issued_by_subject text,
   document_date date NOT NULL,
+  due_date date,
   customer jsonb NOT NULL DEFAULT '{}'::jsonb,
   lines jsonb NOT NULL DEFAULT '[]'::jsonb,
   delivery jsonb NOT NULL DEFAULT '{}'::jsonb,
   payment jsonb NOT NULL DEFAULT '{}'::jsonb,
   notes text NOT NULL DEFAULT '',
-  totals jsonb NOT NULL DEFAULT '{}'::jsonb
+  totals jsonb NOT NULL DEFAULT '{}'::jsonb,
+  sales_rep text
 );
 CREATE INDEX IF NOT EXISTS receipts_created_at_idx ON receipts (created_at DESC);
 CREATE INDEX IF NOT EXISTS receipts_creator_idx ON receipts (created_by_subject, created_at DESC);

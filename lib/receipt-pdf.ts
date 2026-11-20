@@ -5,7 +5,19 @@ export type ReceiptPdfData = {
   number: string;
   receiptNumber: string;
   date: string;
-  customer: { name: string; contact: string; email: string; phone: string; address: string; deliveryAddress: string; vehicle: string; orderRef: string };
+  dueDate?: string;
+  customer: { 
+    name: string; 
+    contact: string; 
+    email: string; 
+    phone: string; 
+    address: string; 
+    deliveryAddress: string; 
+    vehicle: string; 
+    registration: string;
+    orderRef: string;
+    tin?: string;
+  };
   lines: { sku: string; description: string; unit: string; quantity: number; unitPrice: number }[];
   delivery: { method: string; amount: number };
   tax: number;
@@ -17,6 +29,7 @@ export type ReceiptPdfData = {
   status: string;
   paymentMethod: string;
   paymentReference: string;
+  salesRep?: string;
   payments: { receipt_number: string; received_at: string; amount: number; method: string; reference: string }[];
 };
 
@@ -26,8 +39,10 @@ const ink: [number, number, number] = [38, 57, 73];
 const muted: [number, number, number] = [103, 119, 132];
 const money = (value: number) => `GHS ${(Number(value) || 0).toFixed(2)}`;
 
+const emptyOr = (value: string | undefined | null, fallback = "") => (value?.trim() ? value : fallback);
+
 async function logoDataUrl() {
-  const response = await fetch("/raymond-gray-wordmark.png");
+  const response = await fetch("/RaymondgraylogoNoTextNoBG.png");
   if (!response.ok) return undefined;
   const data = new Uint8Array(await response.arrayBuffer());
   let binary = "";
@@ -40,7 +55,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   const width = 210;
   const left = 14;
   const right = 196;
-  const pageBottom = 283;
+  const pageBottom = 290;
   const logo = await logoDataUrl().catch(() => undefined);
   let y = 14;
 
@@ -54,7 +69,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(size);
     pdf.setTextColor(...color);
-    pdf.text(text || "—", x, top, { maxWidth: 82 });
+    pdf.text(text, x, top, { maxWidth: 82 });
   };
   const rule = (top: number, color: [number, number, number] = navy, thickness = 0.45) => {
     pdf.setDrawColor(...color);
@@ -71,13 +86,13 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   };
   const footer = () => {
     pdf.setDrawColor(226, 232, 236);
-    pdf.line(left, 285, right, 285);
+    pdf.line(left, 292, right, 292);
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(7);
     pdf.setTextColor(...muted);
-    pdf.text("raymond-gray.org  ·  contactus@raymond-gray.org", left, 290);
+    pdf.text("raymond-gray.org  ·  contactus@raymond-gray.org", left, 297);
     pdf.setFont("helvetica", "bold");
-    pdf.text("RAYMOND GRAY LIMITED", right, 290, { align: "right" });
+    pdf.text("RAYMOND GRAY LIMITED", right, 297, { align: "right" });
   };
   const newPage = () => {
     footer();
@@ -86,8 +101,11 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   };
   const ensure = (height: number) => { if (y + height > pageBottom) newPage(); };
 
-  if (logo) pdf.addImage(logo, "PNG", left, y, 48, 14, undefined, "FAST");
-  else value("RAYMOND GRAY", left, y + 8, 16, navy);
+  if (logo) pdf.addImage(logo, "PNG", left, y, 14, 14, undefined, "FAST");
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(16);
+  pdf.setTextColor(...navy);
+  pdf.text("RG AUTOS", left + 18, y + 9);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(17);
   pdf.setTextColor(...navy);
@@ -107,12 +125,15 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   const meta = [
     [data.type === "receipt" ? "Receipt no." : "Invoice no.", data.type === "receipt" ? data.receiptNumber : data.number],
     ...(data.type === "receipt" ? [["Invoice reference", data.number] as string[]] : []),
-    [data.type === "receipt" ? "Payment date" : "Invoice date", data.date || "—"],
-    ["Status", data.status],
-    ["Order reference", data.customer.orderRef || "—"],
-    ["Delivery method", data.delivery.method || "—"],
+    [data.type === "receipt" ? "Payment date" : "Invoice date", emptyOr(data.date)],
+    ["Status", emptyOr(data.status)],
+    ["Order reference", emptyOr(data.customer.orderRef)],
+    ["Delivery method", emptyOr(data.delivery.method)],
     ["Payment terms", "Due on receipt"],
   ];
+  if (data.dueDate) {
+    meta.push(["Due date", data.dueDate]);
+  }
   const metaWidth = (right - left) / 4;
   meta.forEach(([key, text], index) => {
     const row = Math.floor(index / 4);
@@ -125,20 +146,23 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   band("Customer & delivery", y);
   y += 12;
   label("Workshop / garage", left + 2, y);
-  value(data.customer.name || "Customer name", left + 2, y + 5, 9);
-  const address = [data.customer.address, data.customer.deliveryAddress && `Delivery: ${data.customer.deliveryAddress}`].filter(Boolean).join("\n");
+  value(emptyOr(data.customer.name), left + 2, y + 5, 9);
+  const addressParts = [data.customer.address, data.customer.deliveryAddress && `Delivery: ${data.customer.deliveryAddress}`].filter(Boolean);
+  const address = addressParts.length > 0 ? addressParts.join("\n") : "";
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
-  const addressLines = pdf.splitTextToSize(address || "Customer address", 82);
-  pdf.text(addressLines, left + 2, y + 10);
+  const addressLines = pdf.splitTextToSize(address, 82);
+  if (addressLines[0]) pdf.text(addressLines, left + 2, y + 10);
   const detailX = left + 94;
   label("Contact person", detailX, y);
-  value(data.customer.contact, detailX, y + 5, 8);
+  value(emptyOr(data.customer.contact), detailX, y + 5, 8);
   label("Telephone", detailX, y + 12);
-  value(data.customer.phone, detailX, y + 17, 8);
+  value(emptyOr(data.customer.phone), detailX, y + 17, 8);
   let detailBottom = y + 17;
   if (data.customer.email) { label("Email", detailX, y + 24); value(data.customer.email, detailX, y + 29, 8); detailBottom = y + 29; }
+  if (data.customer.tin) { label("TIN / VAT", detailX, detailBottom + 7); value(data.customer.tin, detailX, detailBottom + 12, 8); detailBottom += 12; }
+  if (data.customer.registration) { label("Registration", detailX, detailBottom + 7); value(data.customer.registration, detailX, detailBottom + 12, 8); detailBottom += 12; }
   label("Vehicle / engine", detailX, detailBottom + 7);
-  value(data.customer.vehicle, detailX, detailBottom + 12, 8);
+  value(emptyOr(data.customer.vehicle), detailX, detailBottom + 12, 8);
   y += Math.max(addressLines.length * 4 + 12, detailBottom - y + 17) + 6;
 
   const tableHeader = () => {
@@ -151,16 +175,16 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   };
   tableHeader();
   for (const [index, line] of data.lines.entries()) {
-    const description = pdf.splitTextToSize(line.description || "Product description", 70);
+    const description = pdf.splitTextToSize(emptyOr(line.description), 70);
     const rowHeight = Math.max(8, description.length * 3.4 + 3);
     ensure(rowHeight + 1);
     if (y === 15) tableHeader();
     pdf.setDrawColor(232, 237, 240); pdf.setLineWidth(0.2); pdf.line(left, y + rowHeight, right, y + rowHeight);
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor(...muted);
     pdf.text(String(index + 1), left + 2, y + 5);
-    pdf.text(pdf.splitTextToSize(line.sku || "—", 25)[0], left + 10, y + 5);
+    pdf.text(pdf.splitTextToSize(emptyOr(line.sku), 25)[0], left + 10, y + 5);
     pdf.text(description.slice(0, Math.max(1, Math.floor((rowHeight - 2) / 3.4))), left + 39, y + 4.5);
-    pdf.text(line.unit || "—", left + 112, y + 5);
+    pdf.text(emptyOr(line.unit, "Each"), left + 112, y + 5);
     pdf.text(String(line.quantity || 0), left + 138, y + 5, { align: "right" });
     pdf.text(money(line.unitPrice), right - 25, y + 5, { align: "right" });
     pdf.setFont("helvetica", "bold"); pdf.setTextColor(...ink);
@@ -172,7 +196,8 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   y += 6;
   label("Order notes / product compatibility", left + 2, y);
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
-  pdf.text(pdf.splitTextToSize(data.notes || "—", 78).slice(0, 6), left + 2, y + 6);
+  const notesText = emptyOr(data.notes);
+  if (notesText) pdf.text(pdf.splitTextToSize(notesText, 78).slice(0, 6), left + 2, y + 6);
   const totalsX = left + 92;
   const totals = [["Items subtotal", data.subtotal], ["Delivery", data.delivery.amount], ["Tax (if applicable)", data.tax], ["Invoice total", data.total], [data.type === "receipt" ? "Amount received" : "Amount paid", data.type === "receipt" ? Number(data.payments[0]?.amount ?? 0) : data.paid], ["Balance due", data.balance]] as const;
   totals.forEach(([name, amount], index) => {
@@ -188,8 +213,11 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   y += 12;
   if (data.type === "receipt") {
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
-    pdf.text(`Received by: Sales Representative     Payment method: ${data.payments[0]?.method || data.paymentMethod || "—"}`, left + 2, y);
-    pdf.text(`Reference: ${data.payments[0]?.reference || data.paymentReference || "—"}`, left + 2, y + 5);
+    const receivedBy = data.salesRep || "Sales Representative";
+    const payMethod = data.payments[0]?.method || data.paymentMethod;
+    const payRef = data.payments[0]?.reference || data.paymentReference;
+    pdf.text(`Received by: ${receivedBy}     Payment method: ${emptyOr(payMethod)}`, left + 2, y);
+    pdf.text(`Reference: ${emptyOr(payRef)}`, left + 2, y + 5);
     y += 10;
   }
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.setTextColor(...ink);
