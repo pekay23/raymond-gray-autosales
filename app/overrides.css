@@ -1,3 +1,12 @@
 .editor-footer{min-height:66px;height:auto;padding:10px 23px;gap:10px}.footer-actions{display:flex;gap:8px}.secondary-button{border:1px solid #cbd7dd;color:#4f6573;background:#fff;border-radius:4px;padding:10px 13px;font-size:10px;font-weight:600}.export-actions{display:flex;align-items:center;gap:5px}.preview-header .export-actions button{border:0;border-radius:3px;background:#fff;padding:6px 8px;color:#506876;font:500 8px 'DM Mono',monospace;white-space:nowrap}.preview-header .export-actions button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:560px){.editor-footer{padding:10px 12px}.footer-actions{gap:5px}.secondary-button{padding:9px 8px;font-size:9px}.preview-header{align-items:flex-start}.preview-header .export-actions{flex-wrap:wrap;justify-content:flex-end;max-width:78%}.preview-header .export-actions button{padding:5px 6px;font-size:7px}}
 .payment-entry{padding:11px;background:#f8fafb;border:1px solid #e2e9ec;border-radius:5px}.payment-button{margin-top:10px}.payment-history{margin-top:10px}.payment-history div{display:flex;justify-content:space-between;padding:7px 3px;border-bottom:1px solid #e6ecef;font-size:9px;color:#647582}.payment-history strong{color:#244b54}.recent-draft{width:100%;text-align:left;border:0;background:transparent;font-family:inherit;cursor:pointer}.recent-draft:hover{background:#f4f7f8}
+@page{size:A4;margin:0}
+@media print{
+  html,body{width:210mm;min-height:0;margin:0!important;padding:0!important;background:#fff!important}
+  body *{visibility:hidden!important}
+  .invoice-paper,.invoice-paper *{visibility:visible!important}
+  .invoice-paper{position:absolute;top:0;left:0;width:210mm;min-height:297mm;margin:0;padding:15mm 14mm;box-shadow:none!important;break-after:auto}
+  .paper-head,.paper-meta,.paper-customer,.paper-items,.paper-bottom,.payment-band,.payment-placeholder,.paper-footer{break-inside:avoid}
+  .paper-table-row{break-inside:avoid}
+}
