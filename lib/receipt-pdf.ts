@@ -2,6 +2,7 @@ import { jsPDF } from "jspdf";
 
 export type ReceiptPdfData = {
   type: "invoice" | "receipt";
+  documentKind?: "consumable" | "automobile_works";
   number: string;
   receiptNumber: string;
   date: string;
@@ -18,7 +19,7 @@ export type ReceiptPdfData = {
     orderRef: string;
     tin?: string;
   };
-  lines: { sku: string; description: string; unit: string; quantity: number; unitPrice: number }[];
+  lines: { sku: string; description: string; unit: string; quantity: number; unitPrice: number; lineKind?: string }[];
   delivery: { method: string; amount: number };
   tax: number;
   subtotal: number;
@@ -52,7 +53,6 @@ async function logoDataUrl() {
 
 export async function createReceiptPdf(data: ReceiptPdfData) {
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-  const width = 210;
   const left = 14;
   const right = 196;
   const pageBottom = 290;
@@ -113,7 +113,10 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(7);
   pdf.setTextColor(...teal);
-  pdf.text("AUTOMOTIVE PARTS  ·  FILTERS  ·  LUBRICANTS  ·  CONSUMABLES", left, y + 17);
+  const tagline = data.documentKind === "automobile_works"
+    ? "BODY WORKS  ·  SPRAYING  ·  WORKMANSHIP  ·  SPARE PARTS  ·  OTHERS"
+    : "AUTOMOTIVE PARTS  ·  FILTERS  ·  LUBRICANTS  ·  CONSUMABLES";
+  pdf.text(tagline, left, y + 17);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(7.5);
   pdf.setTextColor(...muted);
@@ -169,7 +172,10 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
     pdf.setFillColor(234, 244, 255);
     pdf.rect(left, y, right - left, 8, "F");
     pdf.setFont("helvetica", "bold"); pdf.setFontSize(6.2); pdf.setTextColor(...navy);
-    const columns: [string, number, "left" | "right"][] = [["#", left + 2, "left"], ["PART NO. / SKU", left + 10, "left"], ["PRODUCT DESCRIPTION / SPECIFICATION", left + 39, "left"], ["UNIT", left + 112, "left"], ["QTY", left + 130, "right"], ["UNIT PRICE", left + 151, "right"], ["LINE TOTAL", right - 2, "right"]];
+    const isAuto = data.documentKind === "automobile_works";
+    const columns: [string, number, "left" | "right"][] = isAuto
+      ? [["#", left + 2, "left"], ["LINE TYPE", left + 10, "left"], ["WORK / PART DESCRIPTION", left + 34, "left"], ["UNIT", left + 112, "left"], ["QTY / HRS", left + 130, "right"], ["RATE", left + 151, "right"], ["LINE TOTAL", right - 2, "right"]]
+      : [["#", left + 2, "left"], ["PART NO. / SKU", left + 10, "left"], ["PRODUCT DESCRIPTION / SPECIFICATION", left + 39, "left"], ["UNIT", left + 112, "left"], ["QTY", left + 130, "right"], ["UNIT PRICE", left + 151, "right"], ["LINE TOTAL", right - 2, "right"]];
     columns.forEach(([text, x, align]) => pdf.text(text, x, y + 5.3, { align }));
     y += 8;
   };
@@ -181,15 +187,38 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
     if (y === 15) tableHeader();
     pdf.setDrawColor(232, 237, 240); pdf.setLineWidth(0.2); pdf.line(left, y + rowHeight, right, y + rowHeight);
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor(...muted);
+    const isAuto = data.documentKind === "automobile_works";
     pdf.text(String(index + 1), left + 2, y + 5);
-    pdf.text(pdf.splitTextToSize(emptyOr(line.sku), 25)[0], left + 10, y + 5);
-    pdf.text(description.slice(0, Math.max(1, Math.floor((rowHeight - 2) / 3.4))), left + 39, y + 4.5);
+    const firstCol = isAuto ? (line.lineKind || "part").replace(/_/g, " ").toUpperCase() : emptyOr(line.sku);
+    pdf.text(pdf.splitTextToSize(firstCol, 22)[0], left + 10, y + 5);
+    const descX = isAuto ? left + 34 : left + 39;
+    pdf.text(description.slice(0, Math.max(1, Math.floor((rowHeight - 2) / 3.4))), descX, y + 4.5);
     pdf.text(emptyOr(line.unit, "Each"), left + 112, y + 5);
     pdf.text(String(line.quantity || 0), left + 138, y + 5, { align: "right" });
     pdf.text(money(line.unitPrice), right - 25, y + 5, { align: "right" });
     pdf.setFont("helvetica", "bold"); pdf.setTextColor(...ink);
     pdf.text(money(Number(line.quantity) * Number(line.unitPrice)), right - 2, y + 5, { align: "right" });
     y += rowHeight;
+  }
+
+  if (data.documentKind === "automobile_works") {
+    ensure(30);
+    band("Vehicle & work details", y, navy);
+    y += 12;
+    label("Vehicle / engine", left + 2, y);
+    value(emptyOr(data.customer.vehicle), left + 2, y + 5, 8);
+    label("Registration", left + 94, y);
+    value(emptyOr(data.customer.registration), left + 94, y + 5, 8);
+    y += 16;
+    label("Workmanship warranty", left + 2, y);
+    value(emptyOr(data.notes).slice(0, 40) || "As agreed", left + 2, y + 5, 8);
+    y += 14;
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.setTextColor(...ink);
+    pdf.text("Signatures:", left + 2, y);
+    y += 8;
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+    pdf.text("Customer: ____________________     Mechanic: ____________________     Date: __________", left + 2, y);
+    y += 10;
   }
 
   ensure(74);

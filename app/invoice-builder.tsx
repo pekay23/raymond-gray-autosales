@@ -1,60 +1,356 @@
-// @ts-check
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { issueDraft, listPayments, loadInvoice, recordPayment, saveDraft } from "./actions";
+import { createReceiptPdf, type ReceiptPdfData } from "@/lib/receipt-pdf";
 import { buildInvoiceRows, toCsv, toExcelXml } from "@/lib/exports.mjs";
 import { calculateTotals } from "@/lib/receipt-domain.mjs";
-import { createReceiptPdf, type ReceiptPdfData } from "@/lib/receipt-pdf";
+import { money, dateToday } from "@/lib/utils";
+import { InvoiceForm } from "@/components/InvoiceForm";
+import { InvoicePreview } from "@/components/InvoicePreview";
+import { InvoiceTabs } from "@/components/InvoiceTabs";
 
-type Line = { sku: string; description: string; unit: string; quantity: number; unitPrice: number };
+type Line = { sku: string; description: string; unit: string; quantity: number; unitPrice: number; lineKind: string; hours?: number; rate?: number; panel?: string; paintCode?: string };
 type Customer = { name: string; contact: string; email: string; phone: string; address: string; deliveryAddress: string; vehicle: string; registration: string; orderRef: string; tin: string };
-const emptyCustomer: Customer = { name:"",contact:"",email:"",phone:"",address:"",deliveryAddress:"",vehicle:"",registration:"",orderRef:"",tin:"" };
-const money = (n:number) => new Intl.NumberFormat("en-GH", {style:"currency",currency:"GHS",minimumFractionDigits:2}).format(n);
-const dateToday = () => new Date().toISOString().slice(0,10);
-const emptyOr = (v: string | undefined | null) => v?.trim() ? v : "";
 
-export default function InvoiceBuilder({ drafts, subject }: { drafts:{id:string;date:string;customer:string;total:number;documentNumber:string;status:string}[]; subject:string }) {
-  const [customer,setCustomer]=useState(emptyCustomer), [lines,setLines]=useState<Line[]>([{sku:"",description:"",unit:"Each",quantity:1,unitPrice:0}]);
-  const [date,setDate]=useState(dateToday), [dueDate,setDueDate]=useState(""), [delivery,setDelivery]=useState(100), [method,setMethod]=useState("Accra delivery"), [deliveryManual,setDeliveryManual]=useState(false), [tax,setTax]=useState(0), [paid,setPaid]=useState(0), [notes,setNotes]=useState(""), [salesRep,setSalesRep]=useState("");
-  const [message,setMessage]=useState(""), [savedId,setSavedId]=useState<string|undefined>(), [documentNumber,setDocumentNumber]=useState(""), [receiptNumber,setReceiptNumber]=useState(""), [status,setStatus]=useState("draft"), [documentType,setDocumentType]=useState<"invoice"|"receipt">("invoice"), [paymentMethod,setPaymentMethod]=useState("Bank transfer"), [paymentReference,setPaymentReference]=useState(""), [newPayment,setNewPayment]=useState(0), [payments,setPayments]=useState<{receipt_number:string;received_at:string;amount:number;method:string;reference:string}[]>([]), [isPending,setIsPending]=useState(false), [activeTab,setActiveTab]=useState<"edit"|"preview">("edit");
+const emptyCustomer: Customer = { name:"",contact:"",email:"",phone:"",address:"",deliveryAddress:"",vehicle:"",registration:"",orderRef:"",tin:"" };
+const emptyLine: Line = { sku:"",description:"",unit:"Each",quantity:1,unitPrice:0,lineKind:"part" };
+
+interface InvoiceBuilderProps {
+  drafts: { id: string; created_at: Date; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }[];
+  issued: { id: string; created_at: Date; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }[];
+  receipts: { id: string; created_at: Date; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }[];
+  subject: string;
+}
+
+function mapRow(d: { id: string; created_at: Date; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }) {
+  return { id: d.id, date: d.document_date, customer: (d.customer as { name?: string })?.name ?? "Untitled draft", total: Number((d.totals as { total?: number })?.total ?? 0), documentNumber: d.document_number ?? "", status: d.status, document_kind: d.document_kind ?? undefined };
+}
+
+export default function InvoiceBuilder({ drafts, issued, receipts, subject }: InvoiceBuilderProps) {
+  const [activeTab, setActiveTab] = useState<"drafts" | "issued" | "receipts">("drafts");
+  const [activeSection, setActiveSection] = useState<"edit" | "preview">("edit");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState<"all" | "consumable" | "automobile_works">("all");
+
+  // Form state
+  const [customer, setCustomer] = useState(emptyCustomer);
+  const [lines, setLines] = useState<Line[]>([emptyLine]);
+  const [date, setDate] = useState(dateToday);
+  const [dueDate, setDueDate] = useState("");
+  const [delivery, setDelivery] = useState(100);
+  const [method, setMethod] = useState("Accra delivery");
+  const [deliveryManual, setDeliveryManual] = useState(false);
+  const [tax, setTax] = useState(0);
+  const [paid, setPaid] = useState(0);
+  const [notes, setNotes] = useState("");
+  const [salesRep, setSalesRep] = useState("");
+  const [message, setMessage] = useState("");
+  const [savedId, setSavedId] = useState<string | undefined>();
+  const [documentNumber, setDocumentNumber] = useState("");
+  const [receiptNumber, setReceiptNumber] = useState("");
+  const [status, setStatus] = useState("draft");
+  const [documentType, setDocumentType] = useState<"invoice" | "receipt">("invoice");
+  const [documentKind, setDocumentKind] = useState<"consumable" | "automobile_works">("consumable");
+  const [paymentMethod, setPaymentMethod] = useState("Bank transfer");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [newPayment, setNewPayment] = useState(0);
+  const [payments, setPayments] = useState<Array<{ receipt_number: string; received_at: string; amount: number; method: string; reference: string }>>([]);
+  const [isPending, setIsPending] = useState(false);
+
+  const allDrafts = { drafts: drafts.map(mapRow), issued: issued.map(mapRow), receipts: receipts.map(mapRow) };
+  const currentDrafts = allDrafts[activeTab] as { id: string; date: string; customer: string; total: number; documentNumber: string; status: string; document_kind?: string | null }[];
+
+  const filteredDrafts = useMemo(() => {
+    let result = currentDrafts;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(d =>
+        d.customer.toLowerCase().includes(q) ||
+        d.documentNumber.toLowerCase().includes(q) ||
+        d.status.toLowerCase().includes(q)
+      );
+    }
+    if (kindFilter !== "all") {
+      result = result.filter(d => d.document_kind === kindFilter);
+    }
+    return result;
+  }, [currentDrafts, searchQuery, kindFilter]);
+
+  const { subtotal } = useMemo(() => calculateTotals(lines, 0, 0), [lines]);
+  const deliveryAmount = deliveryManual ? (Number(delivery) || 0) : method.toLowerCase().includes("accra") ? (subtotal > 1000 ? 0 : 100) : (Number(delivery) || 0);
+  const { total, balance } = useMemo(() => calculateTotals(lines, deliveryAmount + Number(tax), Number(paid)), [lines, deliveryAmount, tax, paid]);
+
+  const setLine = (i: number, key: keyof Line, value: string | number) =>
+    setLines((old) => old.map((l, j) => (j === i ? { ...l, [key]: value } : l)));
+
+  const draftPayload = () => ({
+    id: savedId,
+    documentKind,
+    documentDate: date,
+    dueDate: dueDate || undefined,
+    customer,
+    lines: lines.filter((l) => l.description.trim()),
+    delivery: { method, amount: deliveryAmount },
+    tax: Number(tax) || 0,
+    payment: { amountPaid: Number(paid) || 0, method: paymentMethod, reference: paymentReference },
+    notes,
+    salesRep,
+  });
+
   const startTransition = (callback: () => void) => { setIsPending(true); Promise.resolve().then(callback).finally(() => setIsPending(false)); };
-  const {subtotal}=useMemo(()=>calculateTotals(lines,0,0),[lines]);
-  const deliveryAmount=deliveryManual?(Number(delivery)||0):method.toLowerCase().includes("accra")?(subtotal>1000?0:100):(Number(delivery)||0);
-  const {total,balance}=useMemo(()=>calculateTotals(lines,deliveryAmount+Number(tax),Number(paid)),[lines,deliveryAmount,tax,paid]);
-  const setLine=(i:number,key:keyof Line,value:string|number)=>setLines((old)=>old.map((l,j)=>j===i?{...l,[key]:value}:l));
-  const draftPayload=()=>({id:savedId,documentDate:date,dueDate:dueDate||undefined,customer,lines:lines.filter(l=>l.description.trim()),delivery:{method,amount:deliveryAmount},tax:Number(tax)||0,payment:{amountPaid:Number(paid)||0,method:paymentMethod,reference:paymentReference},notes,salesRep});
-  const save=()=>startTransition(async()=>{try{if(status!=="draft")throw new Error("Issued invoices are locked. Create a new invoice for changes.");const result=await saveDraft(draftPayload());setSavedId(result.id);setMessage("Draft saved to the Auto Sales workspace.");}catch(e){setMessage(e instanceof Error?e.message:"Could not save draft.");}});
-  const issue=()=>startTransition(async()=>{try{if(status!=="draft")throw new Error("This invoice has already been issued.");const draft=await saveDraft(draftPayload());setSavedId(draft.id);const result=await issueDraft(draft.id);setDocumentNumber(result.documentNumber);setReceiptNumber(result.receiptNumber??"");setStatus(result.status);setPayments(await listPayments(draft.id));setMessage(`Issued ${result.documentNumber}.`);}catch(e){setMessage(e instanceof Error?e.message:"Could not issue invoice.");}});
-  const openInvoice=(id:string)=>startTransition(async()=>{try{const row=await loadInvoice(id);setSavedId(row.id);setCustomer({...emptyCustomer,...row.customer});setLines(row.lines);setDate(String(row.document_date).slice(0,10));setDueDate(row.due_date ? String(row.due_date).slice(0,10) : "");setDelivery(Number(row.delivery.amount));setMethod(row.delivery.method);setTax(Number(row.totals.tax??0));setPaid(Number(row.payment.amountPaid??0));setPaymentMethod(row.payment.method||"Bank transfer");setPaymentReference(row.payment.reference||"");setNewPayment(0);setNotes(row.notes);setSalesRep(row.sales_rep || "");setDocumentNumber(row.document_number??"");setReceiptNumber(row.receipt_number??"");setStatus(row.status);setPayments(await listPayments(id));setMessage(`Opened ${row.document_number||"draft invoice"}.`);setActiveTab("edit");}catch(e){setMessage(e instanceof Error?e.message:"Could not open invoice.");}});
-  const pay=()=>startTransition(async()=>{try{if(!savedId)throw new Error("Save the invoice first.");const result=await recordPayment(savedId,Number(newPayment),paymentMethod,paymentReference);setReceiptNumber(result.receiptNumber);setStatus(result.status);setPaid(paid+Number(newPayment));setMessage(`Payment recorded. Receipt ${result.receiptNumber}. Balance ${money(result.balance)}.`);setPayments(await listPayments(savedId));setNewPayment(0);setPaymentReference("");}catch(e){setMessage(e instanceof Error?e.message:"Could not record payment.");}});
-  const invoiceData={type:documentType,number:documentNumber,receiptNumber,date,dueDate:dueDate||undefined,customer,lines:lines.filter(l=>l.description.trim()),delivery:{method,amount:deliveryAmount},tax:Number(tax)||0,subtotal,total,paid:Number(paid)||0,balance,notes,status:status.toUpperCase(),paymentMethod,paymentReference,salesRep,payments};
-  const download=(filename:string,mime:string,content:string|Blob)=>{const link=document.createElement("a");const url=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type:mime}));link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-  const exportData=(format:"csv"|"xls")=>{const rows=buildInvoiceRows(invoiceData);const stem=(documentNumber||`draft-${date}`).replace(/[^A-Za-z0-9-]/g,"");if(format==="csv")download(`${stem}.csv`,"text/csv;charset=utf-8",toCsv(rows));else download(`${stem}.xls`,"application/vnd.ms-excel;charset=utf-8",toExcelXml(rows));};
-  const receiptStem=()=>`${(receiptNumber||documentNumber||`receipt-${date}`).replace(/[^A-Za-z0-9-]/g,"")}.pdf`;
-  const buildPdf=()=>createReceiptPdf({...invoiceData,type:"receipt"} as ReceiptPdfData);
-  const saveReceiptPdf=async()=>{try{download(receiptStem(),"application/pdf",await buildPdf());setMessage("Receipt PDF saved to this device.");}catch{setMessage("Could not create the receipt PDF.");}};
-  const shareReceiptPdf=async()=>{try{const blob=await buildPdf();const file=new File([blob],receiptStem(),{type:"application/pdf"});if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:`Raymond Gray receipt ${receiptNumber}`,text:`Receipt ${receiptNumber} · ${customer.name}`});setMessage("Receipt shared.");}else{download(receiptStem(),"application/pdf",blob);setMessage("PDF saved. Attach it from Downloads or Files to share it.");}}catch(error){if(error instanceof Error&&error.name==="AbortError")return;setMessage("Could not share the receipt PDF.");}};
-  const emailReceipt=async()=>{if(!customer.email){setMessage("Add the customer email address first.");return;}try{download(receiptStem(),"application/pdf",await buildPdf());const subject=encodeURIComponent(`Raymond Gray receipt ${receiptNumber}`);const body=encodeURIComponent(`Hello ${customer.contact||customer.name},\n\nPlease find your Raymond Gray payment receipt ${receiptNumber} for ${money(Number(payments[0]?.amount??0))}.\n\nAttach the downloaded PDF before sending.\n\nRaymond Gray Limited`);window.location.href=`mailto:${encodeURIComponent(customer.email)}?subject=${subject}&body=${body}`;setMessage("Receipt saved. Attach it to the email draft before sending.");}catch{setMessage("Could not prepare the receipt email.");}};
-  const whatsappReceipt=async()=>{const digits=(customer.phone||"").replace(/\D/g,"");const recipient=digits.startsWith("233")?digits:digits.startsWith("0")?`233${digits.slice(1)}`:digits.length===9?`233${digits}`:digits;if(!recipient){setMessage("Add the customer phone number first.");return;}const tab=window.open("about:blank","_blank","noopener,noreferrer");try{download(receiptStem(),"application/pdf",await buildPdf());const text=encodeURIComponent(`Hello ${customer.contact||customer.name}, please find your Raymond Gray payment receipt ${receiptNumber} for ${money(Number(payments[0]?.amount??0))}. Attach the downloaded PDF before sending.`);if(tab)tab.location.href=`https://wa.me/${recipient}?text=${text}`;else window.location.href=`https://wa.me/${recipient}?text=${text}`;setMessage("Receipt saved. Attach it in WhatsApp before sending.");}catch{tab?.close();setMessage("Could not prepare the WhatsApp message.");}};
-  const printDocument=(type:"invoice"|"receipt")=>{if(type==="receipt"&&!receiptNumber){setMessage("Issue this invoice with an amount paid to create a numbered receipt.");return;}setDocumentType(type);setTimeout(()=>window.print(),30);};
-  return <><div className="mobile-tabs"><button className={activeTab==="edit"?"selected":""} onClick={()=>setActiveTab("edit")}>1. Details</button><button className={activeTab==="preview"?"selected":""} onClick={()=>setActiveTab("preview")}>2. Preview</button></div>
-    <div className="builder-grid"><section className={`editor ${activeTab==="preview"?"mobile-hidden":""}`} aria-label="Invoice details">
-      <div className="editor-toolbar"><div><span className="step-number">01</span><div><strong>Invoice details</strong><small>Fill in your customer and product information</small></div></div><span className="draft-badge">DRAFT</span></div>
-      <div className="editor-scroll">
-        <div inert={status!=="draft"}>
-        <section className="form-section"><div className="section-heading"><span>01</span><h2>Invoice information</h2></div><div className="form-grid three"><label>Invoice date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Due date <span className="optional">OPTIONAL</span><input type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)}/></label><label>PO / order reference<input value={customer.orderRef} onChange={e=>setCustomer({...customer,orderRef:e.target.value})} placeholder="e.g. PO-1042"/></label><label>Document number<input value="Assigned after approval" disabled aria-label="Document number will be assigned after approval"/></label></div></section>
-        <section className="form-section"><div className="section-heading"><span>02</span><h2>Customer & delivery</h2></div><div className="form-grid two"><label>Workshop / garage<input value={customer.name} onChange={e=>setCustomer({...customer,name:e.target.value})} placeholder="Customer or business name"/></label><label>Contact person<input value={customer.contact} onChange={e=>setCustomer({...customer,contact:e.target.value})} placeholder="Full name"/></label><label>Email address <span className="optional">OPTIONAL</span><input type="email" value={customer.email} onChange={e=>setCustomer({...customer,email:e.target.value})} placeholder="customer@example.com"/></label><label>Telephone<input value={customer.phone} onChange={e=>setCustomer({...customer,phone:e.target.value})} placeholder="+233 …"/></label><label>TIN / VAT <span className="optional">OPTIONAL</span><input value={customer.tin} onChange={e=>setCustomer({...customer,tin:e.target.value})} placeholder="Tax identification number"/></label><label>Vehicle / engine <span className="optional">OPTIONAL</span><input value={customer.vehicle} onChange={e=>setCustomer({...customer,vehicle:e.target.value})} placeholder="Make, model, engine"/></label><label>Registration <span className="optional">OPTIONAL</span><input value={customer.registration} onChange={e=>setCustomer({...customer,registration:e.target.value})} placeholder="Number plate"/></label><label className="span-two">Customer address<textarea rows={2} value={customer.address} onChange={e=>setCustomer({...customer,address:e.target.value})} placeholder="Street, area, city"/></label><label className="span-two">Delivery address<textarea rows={2} value={customer.deliveryAddress} onChange={e=>setCustomer({...customer,deliveryAddress:e.target.value})} placeholder="If different from customer address"/></label></div><div className="form-grid two delivery-row"><label>Delivery method<input value={method} onChange={e=>{setMethod(e.target.value);setDeliveryManual(false);}} placeholder="e.g. Accra delivery"/></label><label>Delivery amount (GHS)<input type="number" min="0" step="0.01" value={deliveryAmount} onChange={e=>{setDelivery(Number(e.target.value));setDeliveryManual(true);}}/></label></div><p className="form-note"><span>ⓘ</span> Accra: GHS 100, free for orders above GHS 1,000. Other delivery is quoted.</p></section>
-        <section className="form-section products-section"><div className="section-heading"><span>03</span><h2>Products</h2><span className="section-caption">{lines.length} of 12 lines</span></div><p className="form-note product-guidance"><span>ⓘ</span> Include a part number or precise product specification. Confirm fitment and fluid grades.</p>{lines.map((line,i)=><div className="product-entry" key={i}><div className="product-entry-top"><span>LINE {String(i+1).padStart(2,"0")}</span>{lines.length>1&&<button className="remove-line" onClick={()=>setLines(lines.filter((_,j)=>j!==i))}>Remove</button>}</div><div className="form-grid product-grid"><label>Part number / SKU<input value={line.sku} onChange={e=>setLine(i,"sku",e.target.value)} placeholder="Part number"/></label><label className="product-description">Product description / specification<input value={line.description} onChange={e=>setLine(i,"description",e.target.value)} placeholder="Product and specifications"/></label><label>Unit<input value={line.unit} onChange={e=>setLine(i,"unit",e.target.value)} placeholder="Each"/></label><label>Quantity<input type="number" min="0.01" step="0.01" value={line.quantity} onChange={e=>setLine(i,"quantity",Number(e.target.value))}/></label><label>Unit price (GHS)<input type="number" min="0" step="0.01" value={line.unitPrice||""} onChange={e=>setLine(i,"unitPrice",Number(e.target.value))} placeholder="0.00"/></label><div className="line-total"><span>LINE TOTAL</span><strong>{money((Number(line.quantity)||0)*(Number(line.unitPrice)||0))}</strong></div></div></div>)}<button className="add-line" disabled={lines.length>=12} onClick={()=>setLines([...lines,{sku:"",description:"",unit:"Each",quantity:1,unitPrice:0}])}><span>＋</span> Add product line</button></section>
-        </div><section className="form-section"><div className="section-heading"><span>04</span><h2>Payment & notes</h2></div>{status==="draft"?<div className="form-grid two"><label>Tax amount (GHS)<input type="number" min="0" step="0.01" value={tax} onChange={e=>setTax(Number(e.target.value))}/></label><label>Amount paid on issue (GHS)<input type="number" min="0" step="0.01" value={paid} onChange={e=>setPaid(Number(e.target.value))}/></label><label>Payment method<input value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)} placeholder="Bank transfer, cash, cheque"/></label><label>Payment reference <span className="optional">OPTIONAL</span><input value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder="Transaction reference"/></label><label>Sales representative <span className="optional">OPTIONAL</span><input value={salesRep} onChange={e=>setSalesRep(e.target.value)} placeholder="Sales rep name"/></label><div className="amount-preview span-two"><span>Remaining balance</span><strong>{money(balance)}</strong></div><label className="span-two">Order notes / product compatibility<textarea rows={3} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Special delivery instructions, fluid grade, VIN, or compatibility notes"/></label></div>:<><div className="payment-entry"><div className="form-grid two"><label>Payment received (GHS)<input type="number" min="0.01" step="0.01" value={newPayment||""} onChange={e=>setNewPayment(Number(e.target.value))} placeholder={`Up to ${balance.toFixed(2)}`}/></label><label>Payment method<input value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)} placeholder="Bank transfer, cash, cheque"/></label><label className="span-two">Reference / note<input value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder="Transfer reference or receipt note"/></label></div><button className="secondary-button payment-button" onClick={pay} disabled={isPending||balance<=0}>{isPending?"Recording…":"Record payment & issue receipt"}</button></div><div className="payment-history">{payments.map((p)=><div key={p.receipt_number}><span>{p.receipt_number}</span><span>{new Date(p.received_at).toLocaleDateString("en-GH",{dateStyle:"medium"})}</span><span>{money(p.amount)}</span><span>{p.method}</span></div>)}</div></>}</section>
-      </div><div className="editor-footer"><span className="save-status" role="status">{message}</span><div className="footer-actions"><button className="secondary-button" onClick={save} disabled={isPending||status!=="draft"}>{isPending?"Saving…":"Save draft"}</button><button className="primary-button" onClick={issue} disabled={isPending||status!=="draft"}>{isPending?"Issuing…":"Issue invoice"}<span>↗</span></button></div></div>
-      </section>
-      <aside className={`preview-panel ${activeTab==="edit"?"mobile-hidden":""}`}><div className="preview-header"><div><span className="live-dot"/> LIVE PREVIEW</div><div className="export-actions"><button onClick={()=>printDocument("invoice")}>Print invoice</button><button onClick={()=>printDocument("receipt")} disabled={!receiptNumber}>Print receipt</button><button onClick={saveReceiptPdf} disabled={!receiptNumber}>Save PDF</button><button onClick={shareReceiptPdf} disabled={!receiptNumber}>Share PDF</button><button onClick={emailReceipt} disabled={!receiptNumber}>Email</button><button onClick={whatsappReceipt} disabled={!receiptNumber}>WhatsApp</button><button onClick={()=>exportData("csv")}>CSV</button><button onClick={()=>exportData("xls")}>Excel</button></div></div><article className="invoice-paper"><header className="paper-head"><div><img src="/RaymondgraylogoNoTextNoBG.png" alt="RG Autos" style={{height:"14mm",width:"auto",verticalAlign:"middle",marginRight:"6px"}}/><span style={{fontWeight:"bold",fontSize:"16px",color:"#132a43",verticalAlign:"middle"}}>RG AUTOS</span><p>AUTOMOTIVE PARTS&nbsp; · &nbsp;FILTERS&nbsp; · &nbsp;LUBRICANTS&nbsp; · &nbsp;CONSUMABLES</p><small>Raymond Gray Limited&nbsp; · &nbsp;3rd Mukose Link, Accra<br/>0501 010 108&nbsp; · &nbsp;contactus@raymond-gray.org</small></div><div className="invoice-title"><span>{documentType==="receipt"?"PAYMENT RECEIPT":"SALES INVOICE"}</span><strong>{status.toUpperCase()}</strong></div></header>
-          <div className="paper-meta"><div><small>{documentType==="receipt"?"RECEIPT NO.":"INVOICE NO."}</small><strong>{documentType==="receipt"?receiptNumber:(documentNumber||"Assigned on issue")}</strong></div>{documentType==="receipt"&&<div><small>INVOICE REFERENCE</small><strong>{emptyOr(documentNumber)}</strong></div>}<div><small>{documentType==="receipt"?"PAYMENT DATE":"INVOICE DATE"}</small><strong>{documentType==="receipt"&&payments[0]?.received_at?new Date(payments[0].received_at).toLocaleDateString("en-GH",{dateStyle:"medium"}):emptyOr(date)}</strong></div>{dueDate&&<div><small>DUE DATE</small><strong>{dueDate}</strong></div>}<div><small>PAYMENT TERMS</small><strong>Due on receipt</strong></div><div><small>STATUS</small><strong className="unpaid">{status==="draft"?"Draft":status==="paid"?"Paid":"Unpaid"}</strong></div><div><small>ORDER REFERENCE</small><strong>{emptyOr(customer.orderRef)}</strong></div><div><small>DELIVERY METHOD</small><strong>{emptyOr(method)}</strong></div></div>
-          <div className="paper-band">CUSTOMER & DELIVERY</div><div className="paper-customer"><div><small>WORKSHOP / GARAGE</small><strong>{emptyOr(customer.name)}</strong>{customer.address&&<p>{customer.address}</p>}{customer.deliveryAddress&&<p>Delivery: {customer.deliveryAddress}</p>}</div><div><small>CONTACT PERSON</small><strong>{emptyOr(customer.contact)}</strong><small>TELEPHONE</small><strong>{emptyOr(customer.phone)}</strong>{customer.email&&<><small>EMAIL</small><strong>{customer.email}</strong></>}{customer.tin&&<><small>TIN / VAT</small><strong>{customer.tin}</strong></>}<small>VEHICLE / ENGINE</small><strong>{emptyOr(customer.vehicle)}</strong>{customer.registration&&<><small>REGISTRATION</small><strong>{customer.registration}</strong></>}</div></div>
-          <div className="paper-items"><div className="paper-table-head"><span>#</span><span>PART NO. / SKU</span><span>PRODUCT DESCRIPTION / SPECIFICATION</span><span>UNIT</span><span>QTY</span><span>UNIT PRICE</span><span>LINE TOTAL</span></div>{lines.map((l,i)=><div className="paper-table-row" key={i}><span>{i+1}</span><span>{emptyOr(l.sku)}</span><span>{emptyOr(l.description)}</span><span>{l.unit||"Each"}</span><span>{l.quantity||0}</span><span>{money(l.unitPrice||0)}</span><strong>{money((l.quantity||0)*(l.unitPrice||0))}</strong></div>)}</div>
-          <div className="paper-bottom"><div className="paper-notes"><strong>ORDER NOTES / PRODUCT COMPATIBILITY</strong>{notes&&<p>{notes}</p>}</div><div className="paper-totals"><div><span>ITEMS SUBTOTAL</span><strong>{money(subtotal)}</strong></div><div><span>DELIVERY</span><strong>{money(Number(delivery)||0)}</strong></div><div><span>TAX (IF APPLICABLE)</span><strong>{money(Number(tax)||0)}</strong></div><div className="total-row"><span>INVOICE TOTAL</span><strong>{money(total)}</strong></div><div><span>{documentType==="receipt"?"AMOUNT RECEIVED":"AMOUNT PAID"}</span><strong>{money(documentType==="receipt"?Number(payments[0]?.amount??0):Number(paid)||0)}</strong></div><div className="balance-row"><span>BALANCE DUE</span><strong>{money(balance)}</strong></div></div></div>
-          <div className="paper-band payment-band">{documentType==="receipt"?"PAYMENT RECEIPT DETAILS":"PAYMENT INFORMATION"}</div><div className="payment-placeholder">{documentType==="receipt"&&<><strong>Received by:</strong> {emptyOr(salesRep) || "Sales Representative"}<br/><strong>Payment method:</strong> {emptyOr(payments[0]?.method||paymentMethod)}<br/><strong>Reference:</strong> {emptyOr(payments[0]?.reference||paymentReference)}<br/></>}<strong>STANBIC BANK</strong> &nbsp;·&nbsp; Head Office Branch<br/>Account name: Raymond Gray Limited &nbsp;·&nbsp; Account number: 9040001776511<br/>Bank transfer or cheque payable to Raymond Gray Limited.</div>{status==="draft"&&<div className="paper-disclaimer">DRAFT PREVIEW — ISSUE THIS INVOICE TO ASSIGN ITS PERMANENT DOCUMENT NUMBER.</div>}<footer className="paper-footer">raymond-gray.org&nbsp; · &nbsp;contactus@raymond-gray.org <span>RAYMOND GRAY LIMITED</span></footer></article><div className="preview-caption"><span>↗</span><p>Save downloads the receipt PDF. Share opens your device's share options when supported; email and WhatsApp prepare a message and download the PDF to attach.</p></div>
-        <div className="recent-drafts"><h3>RECENT INVOICES</h3>{drafts.length===0?<p>No invoices saved yet.</p>:drafts.slice(0,8).map(d=><button className="recent-draft" key={d.id} onClick={()=>openInvoice(d.id)}><span className="draft-square">{d.status==="draft"?"DR":"IN"}</span><div><strong>{d.documentNumber||d.customer}</strong><small>{d.customer} · {d.status} · {d.date}</small></div><b>{money(d.total)}</b></button>)}</div>
-      </aside></div><span className="sr-only">Signed in subject: {subject}</span></>;
+
+  const save = () => startTransition(async () => {
+    try {
+      if (status !== "draft") throw new Error("Issued invoices are locked. Create a new invoice for changes.");
+      const result = await saveDraft(draftPayload());
+      setSavedId(result.id);
+      setMessage("Draft saved to the Auto Sales workspace.");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Could not save draft.");
+    }
+  });
+
+  const issue = () => startTransition(async () => {
+    try {
+      if (status !== "draft") throw new Error("This invoice has already been issued.");
+      const draft = await saveDraft(draftPayload());
+      setSavedId(draft.id);
+      const result = await issueDraft(draft.id);
+      setDocumentNumber(result.documentNumber);
+      setReceiptNumber(result.receiptNumber ?? "");
+      setStatus(result.status);
+      setPayments(await listPayments(draft.id));
+      setMessage(`Issued ${result.documentNumber}.`);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Could not issue invoice.");
+    }
+  });
+
+  const openInvoice = (id: string) => startTransition(async () => {
+    try {
+      const row = await loadInvoice(id);
+      setSavedId(row.id);
+      setCustomer({ ...emptyCustomer, ...row.customer });
+      setLines(row.lines.map((l: Record<string, unknown>) => ({ ...emptyLine, ...l, lineKind: (l.lineKind as string) || "part" })));
+      setDate(String(row.document_date).slice(0, 10));
+      setDueDate(row.due_date ? String(row.due_date).slice(0, 10) : "");
+      setDelivery(Number(row.delivery.amount));
+      setMethod(row.delivery.method);
+      setTax(Number(row.totals.tax ?? 0));
+      setPaid(Number(row.payment.amountPaid ?? 0));
+      setPaymentMethod(row.payment.method || "Bank transfer");
+      setPaymentReference(row.payment.reference || "");
+      setNewPayment(0);
+      setNotes(row.notes);
+      setSalesRep(row.sales_rep || "");
+      setDocumentNumber(row.document_number ?? "");
+      setReceiptNumber(row.receipt_number ?? "");
+      setStatus(row.status);
+      setDocumentKind(row.document_kind === "automobile_works" ? "automobile_works" : "consumable");
+      setPayments(await listPayments(id));
+      setMessage(`Opened ${row.document_number || "draft invoice"}.`);
+      setActiveSection("edit");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Could not open invoice.");
+    }
+  });
+
+  const pay = () => startTransition(async () => {
+    try {
+      if (!savedId) throw new Error("Save the invoice first.");
+      const result = await recordPayment(savedId, Number(newPayment), paymentMethod, paymentReference);
+      setReceiptNumber(result.receiptNumber);
+      setStatus(result.status);
+      setPaid(paid + Number(newPayment));
+      setMessage(`Payment recorded. Receipt ${result.receiptNumber}. Balance ${money(result.balance)}.`);
+      setPayments(await listPayments(savedId));
+      setNewPayment(0);
+      setPaymentReference("");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Could not record payment.");
+    }
+  });
+
+  const invoiceData = {
+    type: documentType,
+    number: documentNumber,
+    receiptNumber,
+    date,
+    dueDate: dueDate || undefined,
+    customer,
+    lines: lines.filter((l) => l.description.trim()),
+    delivery: { method, amount: deliveryAmount },
+    tax: Number(tax) || 0,
+    subtotal,
+    total,
+    paid: Number(paid) || 0,
+    balance,
+    notes,
+    status: status.toUpperCase(),
+    paymentMethod,
+    paymentReference,
+    salesRep,
+    payments,
+    documentKind,
+  };
+
+  const download = useCallback((filename: string, mime: string, content: string | Blob) => {
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type: mime }));
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, []);
+
+  const exportData = useCallback((format: "csv" | "xls") => {
+    const data = invoiceData;
+    const rows = buildInvoiceRows(data);
+    const stem = (data.number || `draft-${data.date}`).replace(/[^A-Za-z0-9-]/g, "");
+    if (format === "csv") download(`${stem}.csv`, "text/csv;charset=utf-8", toCsv(rows));
+    else download(`${stem}.xls`, "application/vnd.ms-excel;charset=utf-8", toExcelXml(rows));
+  }, [download]);
+
+  const receiptStem = useCallback(() => `${(receiptNumber || documentNumber || `receipt-${date}`).replace(/[^A-Za-z0-9-]/g, "")}.pdf`, [receiptNumber, documentNumber, date]);
+
+  const buildPdf = useCallback(async () => createReceiptPdf({ ...invoiceData, type: "receipt" } as ReceiptPdfData), [invoiceData]);
+
+  const saveReceiptPdf = useCallback(async () => {
+    try { download(receiptStem(), "application/pdf", await buildPdf()); setMessage("Receipt PDF saved to this device."); } catch { setMessage("Could not create the receipt PDF."); }
+  }, [download, receiptStem, buildPdf]);
+
+  const shareReceiptPdf = useCallback(async () => {
+    try {
+      const blob = await buildPdf();
+      const file = new File([blob], receiptStem(), { type: "application/pdf" });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `Raymond Gray receipt ${receiptNumber}`, text: `Receipt ${receiptNumber} · ${customer.name}` });
+        setMessage("Receipt shared.");
+      } else { download(receiptStem(), "application/pdf", blob); setMessage("PDF saved. Attach it from Downloads or Files to share it."); }
+    } catch (error) { if (error instanceof Error && error.name === "AbortError") return; setMessage("Could not share the receipt PDF."); }
+  }, [download, receiptStem, buildPdf, receiptNumber]);
+
+  const emailReceipt = useCallback(async () => {
+    if (!customer.email) { setMessage("Add the customer email address first."); return; }
+    try {
+      download(receiptStem(), "application/pdf", await buildPdf());
+      const subject = encodeURIComponent(`Raymond Gray receipt ${receiptNumber}`);
+      const body = encodeURIComponent(`Hello ${customer.contact || customer.name},\n\nPlease find your Raymond Gray payment receipt ${receiptNumber} for ${money(Number(invoiceData.payments[0]?.amount ?? 0))}.\n\nAttach the downloaded PDF before sending.\n\nRaymond Gray Limited`);
+      window.location.href = `mailto:${encodeURIComponent(customer.email)}?subject=${subject}&body=${body}`;
+      setMessage("Receipt saved. Attach it to the email draft before sending.");
+    } catch { setMessage("Could not prepare the receipt email."); }
+  }, [download, receiptStem, buildPdf, receiptNumber, customer]);
+
+  const whatsappReceipt = useCallback(async () => {
+    const digits = (customer.phone || "").replace(/\D/g, "");
+    const recipient = digits.startsWith("233") ? digits : digits.startsWith("0") ? `233${digits.slice(1)}` : digits.length === 9 ? `233${digits}` : digits;
+    if (!recipient) { setMessage("Add the customer phone number first."); return; }
+    const tab = window.open("about:blank", "_blank", "noopener,noreferrer");
+    try { download(receiptStem(), "application/pdf", await buildPdf()); const text = encodeURIComponent(`Hello ${customer.contact || customer.name}, please find your Raymond Gray payment receipt ${receiptNumber} for ${money(Number(invoiceData.payments[0]?.amount ?? 0))}. Attach the downloaded PDF before sending.`); if (tab) tab.location.href = `https://wa.me/${recipient}?text=${text}`; else window.location.href = `https://wa.me/${recipient}?text=${text}`; setMessage("Receipt saved. Attach it in WhatsApp before sending."); } catch { tab?.close(); setMessage("Could not prepare the WhatsApp message."); }
+  }, [download, receiptStem, buildPdf, receiptNumber, customer]);
+
+  const printDocument = useCallback((type: "invoice" | "receipt") => {
+    if (type === "receipt" && !receiptNumber) return;
+    setDocumentType(type);
+    setTimeout(() => window.print(), 30);
+  }, [receiptNumber]);
+
+  const canReceipt: boolean = Boolean(documentType === "receipt" || (status !== "draft" && receiptNumber));
+
+  return (
+    <>
+      <div className="mobile-tabs">
+        <button className={activeSection === "edit" ? "selected" : ""} onClick={() => setActiveSection("edit")}>1. Details</button>
+        <button className={activeSection === "preview" ? "selected" : ""} onClick={() => setActiveSection("preview")}>2. Preview</button>
+      </div>
+      <InvoiceTabs
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        counts={{ drafts: drafts.length, issued: issued.length, receipts: receipts.length }}
+      />
+      <div className="document-filters">
+        <input type="search" placeholder="Search by customer, number, status..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="search-input" />
+        <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value as "all" | "consumable" | "automobile_works")} className="filter-select">
+          <option value="all">All kinds</option>
+          <option value="consumable">Consumable</option>
+          <option value="automobile_works">Automobile works</option>
+        </select>
+      </div>
+      <div className="builder-grid">
+        <InvoiceForm
+          drafts={filteredDrafts}
+          subject={subject}
+          // Form state
+          customer={customer} setCustomer={setCustomer}
+          lines={lines} setLines={setLines}
+          date={date} setDate={setDate}
+          dueDate={dueDate} setDueDate={setDueDate}
+          delivery={delivery} setDelivery={setDelivery}
+          method={method} setMethod={setMethod}
+          deliveryManual={deliveryManual} setDeliveryManual={setDeliveryManual}
+          tax={tax} setTax={setTax}
+          paid={paid} setPaid={setPaid}
+          notes={notes} setNotes={setNotes}
+          salesRep={salesRep} setSalesRep={setSalesRep}
+          // Payment state
+          paymentMethod={paymentMethod} setPaymentMethod={setPaymentMethod}
+          paymentReference={paymentReference} setPaymentReference={setPaymentReference}
+          newPayment={newPayment} setNewPayment={setNewPayment}
+          payments={payments} setPayments={setPayments}
+          // Document state
+          documentNumber={documentNumber} setDocumentNumber={setDocumentNumber}
+          receiptNumber={receiptNumber} setReceiptNumber={setReceiptNumber}
+          status={status} setStatus={setStatus}
+          documentType={documentType} setDocumentType={setDocumentType}
+          documentKind={documentKind} setDocumentKind={setDocumentKind}
+          // UI state
+          activeSection={activeSection} setActiveSection={setActiveSection}
+          // Computed
+          subtotal={subtotal}
+          deliveryAmount={deliveryAmount}
+          total={total}
+          balance={balance}
+          // Handlers
+          message={message} setMessage={setMessage}
+          savedId={savedId} setSavedId={setSavedId}
+          isPending={isPending} setIsPending={setIsPending}
+          onOpenInvoice={openInvoice}
+          onNewInvoice={() => { setSavedId(undefined); setCustomer(emptyCustomer); setLines([emptyLine]); setDate(dateToday); setDueDate(""); setDelivery(100); setMethod("Accra delivery"); setDeliveryManual(false); setTax(0); setPaid(0); setNotes(""); setSalesRep(""); setDocumentNumber(""); setReceiptNumber(""); setStatus("draft"); setDocumentType("invoice"); setDocumentKind("consumable"); setPaymentMethod("Bank transfer"); setPaymentReference(""); setNewPayment(0); setPayments([]); setMessage(""); setActiveSection("edit"); }}
+        />
+        {activeSection === "preview" && (
+          <InvoicePreview
+            documentType={documentType}
+            documentNumber={documentNumber}
+            receiptNumber={receiptNumber}
+            date={date}
+            dueDate={dueDate}
+            customer={customer}
+            lines={lines}
+            delivery={{ method, amount: deliveryAmount }}
+            tax={Number(tax) || 0}
+            subtotal={subtotal}
+            total={total}
+            paid={Number(paid) || 0}
+            balance={balance}
+            notes={notes}
+            status={status}
+            paymentMethod={paymentMethod}
+            paymentReference={paymentReference}
+            salesRep={salesRep}
+            payments={payments}
+            onPrint={printDocument}
+            onSavePdf={saveReceiptPdf}
+            onSharePdf={shareReceiptPdf}
+            onEmail={emailReceipt}
+            onWhatsApp={whatsappReceipt}
+            onExportCsv={() => exportData("csv")}
+            onExportXls={() => exportData("xls")}
+            canReceipt={canReceipt}
+          />
+        )}
+      </div>
+      <span className="sr-only">Signed in subject: {subject}</span>
+    </>
+  );
 }

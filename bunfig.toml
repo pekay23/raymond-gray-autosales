@@ -1,0 +1,18 @@
+[install]
+# Use the global cache for faster installs
+cache = true
+
+[test]
+# Test configuration
+preload = []
+coverage = true
+
+[run]
+# Bun runtime options
+cwd = "."
+
+[trustedDependencies]
+# Allow native dependencies that Bun needs to build
+"@swc/core" = true
+"sharp" = true
+"pg" = true
