@@ -1,18 +1,17 @@
 [install]
 # Use the global cache for faster installs
 cache = true
+# Use isolated linker for better dependency isolation
+linker = "isolated"
 
 [test]
 # Test configuration
 preload = []
-coverage = true
 
 [run]
 # Bun runtime options
 cwd = "."
 
-[trustedDependencies]
-# Allow native dependencies that Bun needs to build
-"@swc/core" = true
-"sharp" = true
-"pg" = true
+# trustedDependencies is defined in package.json (not in bunfig.toml)
+# It replaces Bun's default allowlist, so only include packages that actually need postinstall scripts.
+# Current: @swc/core, core-js, sharp (pg is pure JS, no postinstall needed)

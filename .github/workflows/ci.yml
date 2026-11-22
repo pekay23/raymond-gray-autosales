@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run lint
-      - run: npm run build
+          bun-version: 1.4.4
+          cache: true
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - run: bun run lint
+      - run: bun run build
 
   deploy-production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -32,25 +32,23 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          OIDC_CLIENT_SECRET: ${{ secrets.OIDC_CLIENT_SECRET }}
-          AUTOSALES_ALLOWED_SUBJECTS: ${{ secrets.AUTOSALES_ALLOWED_SUBJECTS }}
         run: |
-          if [[ -n "$VERCEL_TOKEN" && -n "$VERCEL_ORG_ID" && -n "$VERCEL_PROJECT_ID" && -n "$OIDC_CLIENT_SECRET" && -n "$AUTOSALES_ALLOWED_SUBJECTS" ]]; then
+          if [[ -n "$VERCEL_TOKEN" && -n "$VERCEL_ORG_ID" && -n "$VERCEL_PROJECT_ID" ]]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Production deployment skipped: required Vercel/Auth secrets are not configured."
+            echo "Production deployment skipped: required Vercel secrets are not configured."
           fi
       - uses: actions/checkout@v4
         if: steps.credentials.outputs.ready == 'true'
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         if: steps.credentials.outputs.ready == 'true'
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+          bun-version: 1.4.4
+          cache: true
+      - run: bun install --frozen-lockfile
         if: steps.credentials.outputs.ready == 'true'
-      - run: npm install --global vercel@latest
+      - run: bun install --global vercel@37.11.0
         if: steps.credentials.outputs.ready == 'true'
       - name: Pull production settings
         if: steps.credentials.outputs.ready == 'true'

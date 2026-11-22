@@ -8,7 +8,6 @@ import { calculateTotals } from "@/lib/receipt-domain.mjs";
 import { money, dateToday } from "@/lib/utils";
 import { InvoiceForm } from "@/components/InvoiceForm";
 import { InvoicePreview } from "@/components/InvoicePreview";
-import { InvoiceTabs } from "@/components/InvoiceTabs";
 
 type Line = { sku: string; description: string; unit: string; quantity: number; unitPrice: number; lineKind: string; hours?: number; rate?: number; panel?: string; paintCode?: string };
 type Customer = { name: string; contact: string; email: string; phone: string; address: string; deliveryAddress: string; vehicle: string; registration: string; orderRef: string; tin: string };
@@ -264,11 +263,6 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
         <button className={activeSection === "edit" ? "selected" : ""} onClick={() => setActiveSection("edit")}>1. Details</button>
         <button className={activeSection === "preview" ? "selected" : ""} onClick={() => setActiveSection("preview")}>2. Preview</button>
       </div>
-      <InvoiceTabs
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        counts={{ drafts: drafts.length, issued: issued.length, receipts: receipts.length }}
-      />
       <div className="document-filters">
         <input type="search" placeholder="Search by customer, number, status..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="search-input" />
         <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value as "all" | "consumable" | "automobile_works")} className="filter-select">
@@ -279,8 +273,11 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
       </div>
       <div className="builder-grid">
         <InvoiceForm
-          drafts={filteredDrafts}
+          items={filteredDrafts}
+          activeTab={activeTab}
           subject={subject}
+          onTabChange={setActiveTab}
+          counts={{ drafts: drafts.length, issued: issued.length, receipts: receipts.length }}
           // Form state
           customer={customer} setCustomer={setCustomer}
           lines={lines} setLines={setLines}
@@ -315,8 +312,8 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
           message={message} setMessage={setMessage}
           savedId={savedId} setSavedId={setSavedId}
           isPending={isPending} setIsPending={setIsPending}
-          onOpenInvoice={openInvoice}
-          onNewInvoice={() => { setSavedId(undefined); setCustomer(emptyCustomer); setLines([emptyLine]); setDate(dateToday); setDueDate(""); setDelivery(100); setMethod("Accra delivery"); setDeliveryManual(false); setTax(0); setPaid(0); setNotes(""); setSalesRep(""); setDocumentNumber(""); setReceiptNumber(""); setStatus("draft"); setDocumentType("invoice"); setDocumentKind("consumable"); setPaymentMethod("Bank transfer"); setPaymentReference(""); setNewPayment(0); setPayments([]); setMessage(""); setActiveSection("edit"); }}
+          onItemClick={openInvoice}
+          onNewClick={() => { setSavedId(undefined); setCustomer(emptyCustomer); setLines([emptyLine]); setDate(dateToday); setDueDate(""); setDelivery(100); setMethod("Accra delivery"); setDeliveryManual(false); setTax(0); setPaid(0); setNotes(""); setSalesRep(""); setDocumentNumber(""); setReceiptNumber(""); setStatus("draft"); setDocumentType("invoice"); setDocumentKind("consumable"); setPaymentMethod("Bank transfer"); setPaymentReference(""); setNewPayment(0); setPayments([]); setMessage(""); setActiveSection("edit"); }}
         />
         {activeSection === "preview" && (
           <InvoicePreview

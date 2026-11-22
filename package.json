@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "description": "",
   "private": true,
+  "packageManager": "bun@1.4.x",
   "scripts": {
-    "dev": "bunx next dev",
-    "build": "bun next build",
-    "start": "bun next start",
+    "dev": "bun --bun next dev",
+    "build": "bun --bun next build",
+    "start": "bun --bun next start",
     "lint": "bunx eslint .",
-    "test": "bun test tests/*.test.mjs",
+    "test": "bun test",
     "verify:deployment": "bun run test && bun run lint && bun run build"
   },
   "keywords": [],

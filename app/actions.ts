@@ -6,6 +6,11 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { recalculateInvoice } from "@/lib/receipt-domain.mjs";
 
+function assertDb() {
+  if (!db) throw new Error("DATABASE_URL is not configured");
+  return db;
+}
+
 const DOCUMENT_KINDS = ["consumable", "automobile_works"] as const;
 const LINE_KINDS = ["part", "spare_part", "body_work", "spraying", "workmanship", "labor", "other"] as const;
 
@@ -57,7 +62,7 @@ export async function saveDraft(input: unknown) {
   if (!data.lines.some((l) => l.description.trim())) throw new Error("Add at least one product description before saving.");
   // Type lock: cannot change document kind of an existing draft.
   if (data.id) {
-    const existing = await db.query("SELECT document_kind, status FROM receipts WHERE id=$1 AND created_by_subject=$2", [data.id, subject]);
+    const existing = await assertDb().query("SELECT document_kind, status FROM receipts WHERE id=$1 AND created_by_subject=$2", [data.id, subject]);
     if (existing.rowCount) {
       if (existing.rows[0].status !== "draft") throw new Error("Issued invoices are locked. Create a new invoice for changes.");
       if (existing.rows[0].document_kind && existing.rows[0].document_kind !== data.documentKind) throw new Error("Document kind is locked after the first save. Create a new invoice to change type.");
@@ -66,8 +71,8 @@ export async function saveDraft(input: unknown) {
   const { subtotal, total, balance } = recalculateInvoice(data.lines, data.delivery.amount, data.tax, data.payment.amountPaid);
   const values = [subject, data.documentKind, data.documentDate, data.dueDate ?? null, JSON.stringify(data.customer), JSON.stringify(data.lines), JSON.stringify(data.delivery), JSON.stringify(data.payment), data.notes, JSON.stringify({ subtotal, total, balance, tax: data.tax }), data.salesRep ?? null];
   const result = data.id
-    ? await db.query("UPDATE receipts SET updated_at=now(), document_kind=$2, document_date=$3, due_date=$4, customer=$5, lines=$6, delivery=$7, payment=$8, notes=$9, totals=$10, sales_rep=$11 WHERE id=$12 AND created_by_subject=$1 AND status='draft' RETURNING id", [subject, ...values.slice(1), data.id])
-    : await db.query("INSERT INTO receipts (created_by_subject,document_kind,document_date,due_date,customer,lines,delivery,payment,notes,totals,sales_rep) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id", values);
+    ? await assertDb().query("UPDATE receipts SET updated_at=now(), document_kind=$2, document_date=$3, due_date=$4, customer=$5, lines=$6, delivery=$7, payment=$8, notes=$9, totals=$10, sales_rep=$11 WHERE id=$12 AND created_by_subject=$1 AND status='draft' RETURNING id", [subject, ...values.slice(1), data.id])
+    : await assertDb().query("INSERT INTO receipts (created_by_subject,document_kind,document_date,due_date,customer,lines,delivery,payment,notes,totals,sales_rep) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id", values);
   if (!result.rowCount) throw new Error("Draft not found or access denied.");
   revalidatePath("/");
   return { id: result.rows[0].id };
@@ -77,7 +82,7 @@ export async function issueDraft(id: string) {
   const session = await auth();
   const subject = (session as typeof session & { subject?: string } | null)?.subject;
   if (!subject) throw new Error("Sign in with an approved AutoSales account to continue.");
-  const client = await db.connect();
+  const client = await assertDb().connect();
   try {
     await client.query("BEGIN");
     const selected = await client.query("SELECT * FROM receipts WHERE id=$1 AND created_by_subject=$2 FOR UPDATE", [id, subject]);
@@ -124,7 +129,7 @@ export async function loadInvoice(id: string) {
   const session = await auth();
   const subject = (session as typeof session & { subject?: string } | null)?.subject;
   if (!subject) throw new Error("Sign in with an approved AutoSales account to continue.");
-  const result = await db.query("SELECT id, document_number, receipt_number, status, document_kind, document_date, due_date, customer, lines, delivery, payment, notes, totals, sales_rep FROM receipts WHERE id=$1 AND created_by_subject=$2", [id, subject]);
+  const result = await assertDb().query("SELECT id, document_number, receipt_number, status, document_kind, document_date, due_date, customer, lines, delivery, payment, notes, totals, sales_rep FROM receipts WHERE id=$1 AND created_by_subject=$2", [id, subject]);
   if (!result.rowCount) throw new Error("Invoice not found or access denied.");
   return result.rows[0];
 }
@@ -134,7 +139,7 @@ export async function recordPayment(id: string, amount: number, method: string, 
   const subject = (session as typeof session & { subject?: string } | null)?.subject;
   if (!subject) throw new Error("Sign in with an approved AutoSales account to continue.");
   const paymentInput = z.object({ amount: cents(100_000_000, false), method: z.string().min(1).max(80), reference: z.string().max(120) }).parse({ amount, method, reference });
-  const client = await db.connect();
+  const client = await assertDb().connect();
   try {
     await client.query("BEGIN");
     const found = await client.query("SELECT status, totals, document_date FROM receipts WHERE id=$1 AND created_by_subject=$2 FOR UPDATE", [id, subject]);
@@ -160,7 +165,7 @@ export async function listPayments(id: string) {
   const session = await auth();
   const subject = (session as typeof session & { subject?: string } | null)?.subject;
   if (!subject) return [];
-  const result = await db.query("SELECT p.receipt_number,p.received_at,p.amount,p.method,p.reference FROM receipt_payments p JOIN receipts r ON r.id=p.invoice_id WHERE p.invoice_id=$1 AND r.created_by_subject=$2 ORDER BY p.received_at DESC", [id, subject]);
+  const result = await assertDb().query("SELECT p.receipt_number,p.received_at,p.amount,p.method,p.reference FROM receipt_payments p JOIN receipts r ON r.id=p.invoice_id WHERE p.invoice_id=$1 AND r.created_by_subject=$2 ORDER BY p.received_at DESC", [id, subject]);
   return result.rows;
 }
 
@@ -175,7 +180,7 @@ export async function listDrafts(kind?: string) {
   const params: string[] = [subject];
   let where = "WHERE created_by_subject=$1 AND status='draft'";
   if (kind && kind !== "all") { params.push(kind); where += ` AND document_kind=$${params.length}`; }
-  const result = await db.query(`SELECT id, created_at, document_date, customer, totals, document_number, receipt_number, status, document_kind FROM receipts ${where} ORDER BY created_at DESC LIMIT 50`, params);
+  const result = await assertDb().query(`SELECT id, created_at, document_date, customer, totals, document_number, receipt_number, status, document_kind FROM receipts ${where} ORDER BY created_at DESC LIMIT 50`, params);
   return result.rows.map(mapDraft);
 }
 
@@ -186,7 +191,7 @@ export async function listIssued(kind?: string) {
   const params: string[] = [subject];
   let where = "WHERE created_by_subject=$1 AND status IN ('issued','paid')";
   if (kind && kind !== "all") { params.push(kind); where += ` AND document_kind=$${params.length}`; }
-  const result = await db.query(`SELECT id, created_at, document_date, customer, totals, document_number, receipt_number, status, document_kind FROM receipts ${where} ORDER BY created_at DESC LIMIT 50`, params);
+  const result = await assertDb().query(`SELECT id, created_at, document_date, customer, totals, document_number, receipt_number, status, document_kind FROM receipts ${where} ORDER BY created_at DESC LIMIT 50`, params);
   return result.rows.map(mapDraft);
 }
 
@@ -197,6 +202,6 @@ export async function listReceipts(kind?: string) {
   const params: string[] = [subject];
   let where = "WHERE created_by_subject=$1 AND receipt_number IS NOT NULL";
   if (kind && kind !== "all") { params.push(kind); where += ` AND document_kind=$${params.length}`; }
-  const result = await db.query(`SELECT id, created_at, document_date, customer, totals, document_number, receipt_number, status, document_kind FROM receipts ${where} ORDER BY created_at DESC LIMIT 50`, params);
+  const result = await assertDb().query(`SELECT id, created_at, document_date, customer, totals, document_number, receipt_number, status, document_kind FROM receipts ${where} ORDER BY created_at DESC LIMIT 50`, params);
   return result.rows.map(mapDraft);
 }

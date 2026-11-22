@@ -12,6 +12,6 @@ export const db = connectionString
       max: 5,
       idleTimeoutMillis: 10_000,
     }))
-  : null;
+  : undefined;
 
 if (process.env.NODE_ENV !== "production" && connectionString) globalForPool.autosalesPool = db;
