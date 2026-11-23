@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { saveDraft, issueDraft, loadInvoice, listPayments, recordPayment } from "@/app/actions";
+import { issueDraft, recordPayment, saveDraft } from "@/app/actions";
 import { money } from "@/lib/utils";
 
 type Tab = "drafts" | "issued" | "receipts";
@@ -9,7 +9,6 @@ type Tab = "drafts" | "issued" | "receipts";
 type Line = { sku: string; description: string; unit: string; quantity: number; unitPrice: number; lineKind: string; panel?: string; hours?: number; rate?: number };
 type Customer = { name: string; contact: string; email: string; phone: string; address: string; deliveryAddress: string; vehicle: string; registration: string; orderRef: string; tin: string };
 
-const emptyCustomer: Customer = { name: "", contact: "", email: "", phone: "", address: "", deliveryAddress: "", vehicle: "", registration: "", orderRef: "", tin: "" };
 const emptyLine: Line = { sku: "", description: "", unit: "Each", quantity: 1, unitPrice: 0, lineKind: "part" };
 
 interface InvoiceListItem {
@@ -97,14 +96,14 @@ function InvoiceList({ items, onItemClick, onNewClick, activeTab }: { items: Inv
 }
 
 export function InvoiceForm({
-  items, activeTab, subject, onItemClick, onNewClick,
+  items, activeTab, subject: _subject, onItemClick, onNewClick,
   customer, setCustomer,
   lines, setLines,
   date, setDate,
   dueDate, setDueDate,
-  delivery, setDelivery,
+  delivery: _delivery, setDelivery,
   method, setMethod,
-  deliveryManual, setDeliveryManual,
+  deliveryManual: _deliveryManual, setDeliveryManual,
   tax, setTax,
   paid, setPaid,
   notes, setNotes,
@@ -112,16 +111,16 @@ export function InvoiceForm({
   paymentMethod, setPaymentMethod,
   paymentReference, setPaymentReference,
   newPayment, setNewPayment,
-  payments, setPayments,
-  documentNumber, setDocumentNumber,
-  receiptNumber, setReceiptNumber,
+  payments,
+  documentNumber: _documentNumber, setDocumentNumber,
+  receiptNumber: _receiptNumber, setReceiptNumber,
   status, setStatus,
-  documentType, setDocumentType,
+  documentType: _documentType,
   documentKind, setDocumentKind,
   activeSection, setActiveSection,
-  subtotal,
+  subtotal: _subtotal,
   deliveryAmount,
-  total,
+  total: _total,
   balance,
   message, setMessage,
   savedId, setSavedId,
@@ -176,40 +175,6 @@ export function InvoiceForm({
     });
   };
 
-  const openInvoice = (id: string) => {
-    startTransition(async () => {
-      setIsPending(true);
-      setMessage("");
-      try {
-        const row = await loadInvoice(id);
-        setSavedId(row.id);
-        setDocumentKind(row.document_kind === "automobile_works" ? "automobile_works" : "consumable");
-        setDocumentType("invoice");
-        setDocumentNumber(row.document_number ?? "");
-        setReceiptNumber(row.receipt_number ?? "");
-        setStatus(row.status);
-        setDate(row.document_date);
-        setDueDate(row.due_date ?? "");
-        setCustomer(row.customer as Customer);
-        setLines(row.lines as Line[]);
-        setDelivery(row.delivery?.amount ?? 100);
-        setMethod(row.delivery?.method ?? "Accra delivery");
-        setDeliveryManual(false);
-        setTax(row.totals?.tax ?? 0);
-        setPaid(row.payment?.amountPaid ?? 0);
-        setPaymentMethod(row.payment?.method ?? "Bank transfer");
-        setPaymentReference(row.payment?.reference ?? "");
-        setNotes(row.notes ?? "");
-        setSalesRep(row.sales_rep ?? "");
-        const pays = await listPayments(id);
-        setPayments(pays);
-        setActiveSection("edit");
-        setMessage("Loaded");
-      } catch (err: unknown) {
-        setMessage(err instanceof Error ? err.message : "Failed to load");
-      } finally { setIsPending(false); }
-    });
-  };
 
   const pay = () => {
     if (!savedId) { setMessage("Save draft before recording payment"); return; }
@@ -217,7 +182,7 @@ export function InvoiceForm({
       setIsPending(true);
       setMessage("");
       try {
-        const { receiptNumber: newReceipt, balance: newBalance, status: newStatus } = await recordPayment(savedId, newPayment, paymentMethod, paymentReference);
+        const { receiptNumber: newReceipt, status: newStatus } = await recordPayment(savedId, newPayment, paymentMethod, paymentReference);
         setReceiptNumber(newReceipt);
         setPaid((prev) => prev + newPayment);
         setStatus(newStatus);

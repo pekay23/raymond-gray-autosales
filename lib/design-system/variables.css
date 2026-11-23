@@ -1,0 +1,302 @@
+/**
+ * Design System CSS Variables
+ * Auto-generated from tokens.ts - import this in globals.css
+ */
+
+:root {
+  /* Brand Colors */
+  --color-brand-navy-50: #eef3f6;
+  --color-brand-navy-100: #dce4ea;
+  --color-brand-navy-200: #bccdd9;
+  --color-brand-navy-300: #90a8c0;
+  --color-brand-navy-400: #6380a3;
+  --color-brand-navy-500: #436080;
+  --color-brand-navy-600: #2d4863;
+  --color-brand-navy-700: #1d3042;
+  --color-brand-navy-800: #132a43;
+  --color-brand-navy-900: #0d1e2e;
+  --color-brand-navy-950: #071118;
+
+  --color-brand-teal-50: #e6f7f8;
+  --color-brand-teal-100: #ccefef;
+  --color-brand-teal-200: #99dfdf;
+  --color-brand-teal-300: #66cfcf;
+  --color-brand-teal-400: #33bfbf;
+  --color-brand-teal-500: #137e87;
+  --color-brand-teal-600: #0f656c;
+  --color-brand-teal-700: #0c4d53;
+  --color-brand-teal-800: #09353a;
+  --color-brand-teal-900: #061e20;
+  --color-brand-teal-950: #030f10;
+
+  /* Semantic Colors */
+  --color-semantic-success-light: #2e7d32;
+  --color-semantic-success-main: #247b69;
+  --color-semantic-success-dark: #1b5e20;
+  --color-semantic-success-bg: #e8f5e9;
+  --color-semantic-success-border: #81c784;
+
+  --color-semantic-warning-light: #f57c00;
+  --color-semantic-warning-main: #e65100;
+  --color-semantic-warning-dark: #bf360c;
+  --color-semantic-warning-bg: #fff3e0;
+  --color-semantic-warning-border: #ffb74d;
+
+  --color-semantic-error-light: #e53935;
+  --color-semantic-error-main: #c62828;
+  --color-semantic-error-dark: #b71c1c;
+  --color-semantic-error-bg: #fff2f0;
+  --color-semantic-error-border: #ef9a9a;
+
+  --color-semantic-info-light: #29b6f6;
+  --color-semantic-info-main: #039be5;
+  --color-semantic-info-dark: #0277bd;
+  --color-semantic-info-bg: #e3f2fd;
+  --color-semantic-info-border: #90caf9;
+
+  /* Surface Colors */
+  --color-surface-canvas: #f2f5f7;
+  --color-surface-white: #ffffff;
+  --color-surface-pale: #eaf4ff;
+  --color-surface-cream: #fff2d5;
+  --color-surface-hover: #f8fafb;
+  --color-surface-active: #eef5f7;
+  --color-surface-border: #e3e9ee;
+  --color-surface-border-strong: #dce4ea;
+  --color-surface-divider: #d9e0e5;
+
+  /* Text Colors */
+  --color-text-primary: #1d3042;
+  --color-text-secondary: #4f6573;
+  --color-text-tertiary: #758493;
+  --color-text-inverse: #ffffff;
+  --color-text-disabled: #a0adb8;
+  --color-text-link: #137e87;
+  --color-text-link-hover: #0f656c;
+
+  /* Focus */
+  --color-focus-ring: #137e87;
+  --color-focus-ring-offset: #ffffff;
+  --color-focus-width: 2px;
+  --color-focus-offset: 2px;
+
+  /* Spacing */
+  --spacing-0: 0;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-5: 1.25rem;
+  --spacing-6: 1.5rem;
+  --spacing-7: 1.75rem;
+  --spacing-8: 2rem;
+  --spacing-10: 2.5rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+  --spacing-20: 5rem;
+  --spacing-24: 6rem;
+
+  /* Radius */
+  --radius-none: 0;
+  --radius-sm: 0.25rem;
+  --radius-base: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px 0 rgb(19 42 67 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(19 42 67 / 0.08), 0 1px 2px -1px rgb(19 42 67 / 0.08);
+  --shadow-base: 0 4px 6px -1px rgb(19 42 67 / 0.07), 0 2px 4px -2px rgb(19 42 67 / 0.07);
+  --shadow-md: 0 10px 15px -3px rgb(19 42 67 / 0.08), 0 4px 6px -4px rgb(19 42 67 / 0.08);
+  --shadow-lg: 0 20px 25px -5px rgb(19 42 67 / 0.08), 0 8px 10px -6px rgb(19 42 67 / 0.08);
+  --shadow-xl: 0 25px 50px -12px rgb(19 42 67 / 0.12);
+  --shadow-inner: inset 0 2px 4px 0 rgb(19 42 67 / 0.05);
+  --shadow-focus: 0 0 0 2px #fff, 0 0 0 4px #137e87;
+
+  /* Transitions */
+  --transition-fast: opacity 100ms ease-out, transform 100ms ease-out;
+  --transition-base: opacity 150ms ease-out, transform 150ms ease-out;
+  --transition-slow: opacity 200ms ease-out, transform 200ms ease-out;
+  --transition-color-fast: color 100ms ease-out, background-color 100ms ease-out, border-color 100ms ease-out;
+  --transition-color-base: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+
+  /* Z-Index */
+  --z-base: 0;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-fixed: 300;
+  --z-modal-backdrop: 400;
+  --z-modal: 500;
+  --z-popover: 600;
+  --z-tooltip: 700;
+  --z-toast: 800;
+  --z-max: 9999;
+
+  /* Breakpoints (for reference in CSS) */
+  --bp-sm: 640px;
+  --bp-md: 768px;
+  --bp-lg: 1024px;
+  --bp-xl: 1280px;
+  --bp-2xl: 1480px;
+
+  /* Component: Input */
+  --component-input-height: 2.5rem;
+  --component-input-height-sm: 2rem;
+  --component-input-padding-x: 0.75rem;
+  --component-input-padding-y: 0.5rem;
+  --component-input-font-size: 0.875rem;
+  --component-input-placeholder-color: #a0adb8;
+  --component-input-border-color: #d5e0e5;
+  --component-input-border-color-hover: #137e87;
+  --component-input-border-color-focus: #137e87;
+  --component-input-border-color-error: #c62828;
+  --component-input-bg-color: #ffffff;
+  --component-input-bg-color-disabled: #f2f5f7;
+  --component-input-radius: 0.375rem;
+
+  /* Component: Select */
+  --component-select-height: 2.5rem;
+  --component-select-padding-x: 0.75rem;
+  --component-select-padding-y: 0.5rem;
+  --component-select-padding-right: 2.5rem;
+  --component-select-font-size: 0.875rem;
+  --component-select-chevron-size: 1rem;
+  --component-select-chevron-color: #758493;
+
+  /* Component: Button */
+  --component-button-height: 2.5rem;
+  --component-button-height-sm: 2rem;
+  --component-button-padding-x: 1rem;
+  --component-button-padding-x-sm: 0.75rem;
+  --component-button-font-size: 0.875rem;
+  --component-button-font-size-sm: 0.75rem;
+  --component-button-font-weight: 600;
+  --component-button-radius: 0.375rem;
+
+  --component-button-primary-bg: #132a43;
+  --component-button-primary-bg-hover: #1d3042;
+  --component-button-primary-bg-active: #0d1e2e;
+  --component-button-primary-bg-disabled: #bccdd9;
+  --component-button-primary-text: #ffffff;
+
+  --component-button-secondary-bg: #ffffff;
+  --component-button-secondary-bg-hover: #f8fafb;
+  --component-button-secondary-bg-active: #eef5f7;
+  --component-button-secondary-bg-disabled: #f2f5f7;
+  --component-button-secondary-border: #cbd7dd;
+  --component-button-secondary-border-hover: #137e87;
+  --component-button-secondary-text: #4f6573;
+  --component-button-secondary-text-hover: #132a43;
+  --component-button-secondary-text-disabled: #a0adb8;
+
+  --component-button-ghost-bg: transparent;
+  --component-button-ghost-bg-hover: #f2f5f7;
+  --component-button-ghost-bg-active: #eaf4ff;
+  --component-button-ghost-text: #4f6573;
+  --component-button-ghost-text-hover: #132a43;
+
+  --component-button-danger-bg: #c62828;
+  --component-button-danger-bg-hover: #b71c1c;
+  --component-button-danger-bg-active: #8e0000;
+  --component-button-danger-text: #ffffff;
+
+  /* Component: Card */
+  --component-card-bg: #ffffff;
+  --component-card-border: #e3e9ee;
+  --component-card-border-hover: #d9e2e8;
+  --component-card-radius: 0.5rem;
+  --component-card-padding: 1rem;
+  --component-card-shadow: 0 1px 3px 0 rgb(19 42 67 / 0.08);
+  --component-card-shadow-hover: 0 4px 12px 0 rgb(19 42 67 / 0.1);
+
+  /* Component: Table */
+  --component-table-header-bg: #f2f5f7;
+  --component-table-header-text: #4f6573;
+  --component-table-row-hover: #f8fafb;
+  --component-table-row-striped: #fafbfc;
+  --component-table-border-color: #e3e9ee;
+  --component-table-cell-padding: 0.75rem 1rem;
+
+  /* Component: Badge */
+  --component-badge-padding-x: 0.5rem;
+  --component-badge-padding-y: 0.125rem;
+  --component-badge-font-size: 0.625rem;
+  --component-badge-font-weight: 600;
+  --component-badge-radius: 9999px;
+  --component-badge-letter-spacing: 0.05em;
+
+  /* Component: Tooltip */
+  --component-tooltip-padding: 0.375rem 0.625rem;
+  --component-tooltip-font-size: 0.75rem;
+  --component-tooltip-bg: #132a43;
+  --component-tooltip-text: #ffffff;
+  --component-tooltip-radius: 0.25rem;
+  --component-tooltip-arrow-size: 0.375rem;
+  --component-tooltip-gap: 0.375rem;
+  --component-tooltip-max-width: 16rem;
+
+  /* Component: Modal */
+  --component-modal-overlay-bg: rgba(19, 42, 67, 0.4);
+  --component-modal-content-bg: #ffffff;
+  --component-modal-radius: 0.75rem;
+  --component-modal-padding: 1.5rem;
+  --component-modal-max-width: 32rem;
+  --component-modal-shadow: 0 25px 50px -12px rgb(19 42 67 / 0.25);
+
+  /* Component: Sidebar */
+  --component-sidebar-width: 20rem;
+  --component-sidebar-bg: #ffffff;
+  --component-sidebar-border: #e3e9ee;
+
+  /* Component: Topbar */
+  --component-topbar-height: 4.25rem;
+  --component-topbar-bg: #ffffff;
+  --component-topbar-border: #e3e9ee;
+
+  /* Status Colors */
+  --status-draft-bg: #fff3e0;
+  --status-draft-text: #e65100;
+  --status-draft-border: #ffcc80;
+  --status-draft-dot: #e65100;
+
+  --status-issued-bg: #e8f5e9;
+  --status-issued-text: #2e7d32;
+  --status-issued-border: #81c784;
+  --status-issued-dot: #2e7d32;
+
+  --status-paid-bg: #e3f2fd;
+  --status-paid-text: #1565c0;
+  --status-paid-border: #90caf9;
+  --status-paid-dot: #1565c0;
+
+  /* Document Kind Colors */
+  --doc-kind-consumable-bg: #eaf4ff;
+  --doc-kind-consumable-text: #137e87;
+  --doc-kind-consumable-border: #66cfcf;
+
+  --doc-kind-automobile-works-bg: #fff2d5;
+  --doc-kind-automobile-works-text: #e65100;
+  --doc-kind-automobile-works-border: #ffb74d;
+}
+
+/* Dark mode support (future) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Override for dark mode if needed */
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: none;
+    --transition-base: none;
+    --transition-slow: none;
+    --transition-color-fast: none;
+    --transition-color-base: none;
+  }
+}

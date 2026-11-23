@@ -5,10 +5,15 @@ import { listDrafts, listIssued, listReceipts } from "./actions";
 import InvoiceBuilder from "./invoice-builder";
 import Image from "next/image";
 
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
   const session = await auth();
   if (!session) redirect("/login");
-  const [drafts, issued, receipts] = await Promise.all([listDrafts(), listIssued(), listReceipts()]);
+  const [draftsResult, issuedResult, receiptsResult] = await Promise.all([listDrafts(), listIssued(), listReceipts()]);
+  const drafts = draftsResult.items;
+  const issued = issuedResult.items;
+  const receipts = receiptsResult.items;
   const subject = (session as typeof session & { subject?: string }).subject;
   return <div className="app-shell">
     <header className="topbar"><Link className="brand" href="/"><Image src="/raymond-gray-wordmark.png" alt="Raymond Gray" width={200} height={60} /><span className="brand-divider"/><span className="brand-unit">AUTO SALES</span></Link><div className="topbar-right"><span className="access-pill"><i/> INTERNAL WORKSPACE</span><span className="user-avatar">{(session.user?.name ?? "RG").slice(0,1).toUpperCase()}</span><form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}><button className="quiet-button" type="submit">Sign out</button></form></div></header>

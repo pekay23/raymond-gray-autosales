@@ -5,6 +5,8 @@ import Image from "next/image";
 const isDev = process.env.NODE_ENV === "development";
 const providerId = isDev ? "dev-bypass" : "raymond-gray";
 
+export const dynamic = "force-dynamic";
+
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await auth()) redirect("/");
   const { error } = await searchParams;

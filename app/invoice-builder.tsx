@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useCallback } from "react";
-import { issueDraft, listPayments, loadInvoice, recordPayment, saveDraft } from "./actions";
+import { listPayments, loadInvoice } from "./actions";
 import { createReceiptPdf, type ReceiptPdfData } from "@/lib/receipt-pdf";
 import { buildInvoiceRows, toCsv, toExcelXml } from "@/lib/exports.mjs";
 import { calculateTotals } from "@/lib/receipt-domain.mjs";
@@ -17,13 +17,13 @@ const emptyCustomer: Customer = { name:"",contact:"",email:"",phone:"",address:"
 const emptyLine: Line = { sku:"",description:"",unit:"Each",quantity:1,unitPrice:0,lineKind:"part" };
 
 interface InvoiceBuilderProps {
-  drafts: { id: string; created_at: Date; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }[];
-  issued: { id: string; created_at: Date; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }[];
-  receipts: { id: string; created_at: Date; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }[];
+  drafts: { id: string; created_at: string; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }[];
+  issued: { id: string; created_at: string; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }[];
+  receipts: { id: string; created_at: string; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }[];
   subject: string;
 }
 
-function mapRow(d: { id: string; created_at: Date; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }) {
+function mapRow(d: { id: string; created_at: string; document_date: string; customer: unknown; totals: unknown; document_number: string | null; receipt_number: string | null; status: string; document_kind: string | null }) {
   return { id: d.id, date: d.document_date, customer: (d.customer as { name?: string })?.name ?? "Untitled draft", total: Number((d.totals as { total?: number })?.total ?? 0), documentNumber: d.document_number ?? "", status: d.status, document_kind: d.document_kind ?? undefined };
 }
 
@@ -81,51 +81,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
   const deliveryAmount = deliveryManual ? (Number(delivery) || 0) : method.toLowerCase().includes("accra") ? (subtotal > 1000 ? 0 : 100) : (Number(delivery) || 0);
   const { total, balance } = useMemo(() => calculateTotals(lines, deliveryAmount + Number(tax), Number(paid)), [lines, deliveryAmount, tax, paid]);
 
-  const setLine = (i: number, key: keyof Line, value: string | number) =>
-    setLines((old) => old.map((l, j) => (j === i ? { ...l, [key]: value } : l)));
-
-  const draftPayload = () => ({
-    id: savedId,
-    documentKind,
-    documentDate: date,
-    dueDate: dueDate || undefined,
-    customer,
-    lines: lines.filter((l) => l.description.trim()),
-    delivery: { method, amount: deliveryAmount },
-    tax: Number(tax) || 0,
-    payment: { amountPaid: Number(paid) || 0, method: paymentMethod, reference: paymentReference },
-    notes,
-    salesRep,
-  });
-
   const startTransition = (callback: () => void) => { setIsPending(true); Promise.resolve().then(callback).finally(() => setIsPending(false)); };
-
-  const save = () => startTransition(async () => {
-    try {
-      if (status !== "draft") throw new Error("Issued invoices are locked. Create a new invoice for changes.");
-      const result = await saveDraft(draftPayload());
-      setSavedId(result.id);
-      setMessage("Draft saved to the Auto Sales workspace.");
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not save draft.");
-    }
-  });
-
-  const issue = () => startTransition(async () => {
-    try {
-      if (status !== "draft") throw new Error("This invoice has already been issued.");
-      const draft = await saveDraft(draftPayload());
-      setSavedId(draft.id);
-      const result = await issueDraft(draft.id);
-      setDocumentNumber(result.documentNumber);
-      setReceiptNumber(result.receiptNumber ?? "");
-      setStatus(result.status);
-      setPayments(await listPayments(draft.id));
-      setMessage(`Issued ${result.documentNumber}.`);
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not issue invoice.");
-    }
-  });
 
   const openInvoice = (id: string) => startTransition(async () => {
     try {
@@ -156,23 +112,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
     }
   });
 
-  const pay = () => startTransition(async () => {
-    try {
-      if (!savedId) throw new Error("Save the invoice first.");
-      const result = await recordPayment(savedId, Number(newPayment), paymentMethod, paymentReference);
-      setReceiptNumber(result.receiptNumber);
-      setStatus(result.status);
-      setPaid(paid + Number(newPayment));
-      setMessage(`Payment recorded. Receipt ${result.receiptNumber}. Balance ${money(result.balance)}.`);
-      setPayments(await listPayments(savedId));
-      setNewPayment(0);
-      setPaymentReference("");
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not record payment.");
-    }
-  });
-
-  const invoiceData = {
+  const invoiceData = useMemo(() => ({
     type: documentType,
     number: documentNumber,
     receiptNumber,
@@ -193,7 +133,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
     salesRep,
     payments,
     documentKind,
-  };
+  }), [documentType, documentNumber, receiptNumber, date, dueDate, customer, lines, deliveryAmount, tax, subtotal, total, paid, balance, notes, status, paymentMethod, paymentReference, salesRep, payments, documentKind, method]);
 
   const download = useCallback((filename: string, mime: string, content: string | Blob) => {
     const link = document.createElement("a");
@@ -210,7 +150,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
     const stem = (data.number || `draft-${data.date}`).replace(/[^A-Za-z0-9-]/g, "");
     if (format === "csv") download(`${stem}.csv`, "text/csv;charset=utf-8", toCsv(rows));
     else download(`${stem}.xls`, "application/vnd.ms-excel;charset=utf-8", toExcelXml(rows));
-  }, [download]);
+  }, [download, invoiceData]);
 
   const receiptStem = useCallback(() => `${(receiptNumber || documentNumber || `receipt-${date}`).replace(/[^A-Za-z0-9-]/g, "")}.pdf`, [receiptNumber, documentNumber, date]);
 
@@ -229,7 +169,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
         setMessage("Receipt shared.");
       } else { download(receiptStem(), "application/pdf", blob); setMessage("PDF saved. Attach it from Downloads or Files to share it."); }
     } catch (error) { if (error instanceof Error && error.name === "AbortError") return; setMessage("Could not share the receipt PDF."); }
-  }, [download, receiptStem, buildPdf, receiptNumber]);
+  }, [download, receiptStem, buildPdf, receiptNumber, customer]);
 
   const emailReceipt = useCallback(async () => {
     if (!customer.email) { setMessage("Add the customer email address first."); return; }
@@ -240,7 +180,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
       window.location.href = `mailto:${encodeURIComponent(customer.email)}?subject=${subject}&body=${body}`;
       setMessage("Receipt saved. Attach it to the email draft before sending.");
     } catch { setMessage("Could not prepare the receipt email."); }
-  }, [download, receiptStem, buildPdf, receiptNumber, customer]);
+  }, [download, receiptStem, buildPdf, receiptNumber, customer, invoiceData]);
 
   const whatsappReceipt = useCallback(async () => {
     const digits = (customer.phone || "").replace(/\D/g, "");
@@ -248,7 +188,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
     if (!recipient) { setMessage("Add the customer phone number first."); return; }
     const tab = window.open("about:blank", "_blank", "noopener,noreferrer");
     try { download(receiptStem(), "application/pdf", await buildPdf()); const text = encodeURIComponent(`Hello ${customer.contact || customer.name}, please find your Raymond Gray payment receipt ${receiptNumber} for ${money(Number(invoiceData.payments[0]?.amount ?? 0))}. Attach the downloaded PDF before sending.`); if (tab) tab.location.href = `https://wa.me/${recipient}?text=${text}`; else window.location.href = `https://wa.me/${recipient}?text=${text}`; setMessage("Receipt saved. Attach it in WhatsApp before sending."); } catch { tab?.close(); setMessage("Could not prepare the WhatsApp message."); }
-  }, [download, receiptStem, buildPdf, receiptNumber, customer]);
+  }, [download, receiptStem, buildPdf, receiptNumber, customer, invoiceData]);
 
   const printDocument = useCallback((type: "invoice" | "receipt") => {
     if (type === "receipt" && !receiptNumber) return;

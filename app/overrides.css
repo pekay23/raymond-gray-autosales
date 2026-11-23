@@ -1,38 +1,274 @@
-.editor-footer{min-height:66px;height:auto;padding:10px 23px;gap:10px}.footer-actions{display:flex;gap:8px}.secondary-button{border:1px solid #cbd7dd;color:#4f6573;background:#fff;border-radius:4px;padding:10px 13px;font-size:10px;font-weight:600}.export-actions{display:flex;align-items:center;gap:5px}.preview-header .export-actions button{border:0;border-radius:3px;background:#fff;padding:6px 8px;color:#506876;font:500 8px 'DM Mono',monospace;white-space:nowrap}.preview-header .export-actions button:disabled{opacity:.4;cursor:not-allowed}
-
-/* Tooltip styles */
-label{position:relative}
-.tooltip{position:absolute;bottom:100%;left:0;margin-bottom:6px;padding:6px 10px;background:#132a43;color:#fff;font-size:11px;line-height:1.3;white-space:nowrap;border-radius:4px;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .15s,visibility .15s,transform .15s;z-index:10}
-.tooltip::after{content:"";position:absolute;top:100%;left:12px;border:5px solid transparent;border-top-color:#132a43}
-label:hover .tooltip,label:focus-within .tooltip{opacity:1;visibility:visible;transform:translateY(0)}
-.optional{color:#758493;font-weight:400;margin-left:4px}
-
-/* Invoice tabs */
-.invoice-tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:2px solid #e3e9ee;padding-bottom:4px}
-.invoice-tabs button{padding:8px 16px;background:none;border:none;color:#677786;font:600 11px 'DM Mono',monospace;cursor:pointer;position:relative;transition:color .15s}
-.invoice-tabs button:hover{color:#132a43}
-.invoice-tabs button.active{color:#132a43}
-.invoice-tabs button.active::after{content:"";position:absolute;bottom:-2px;left:0;right:0;height:2px;background:#132a43}
-.invoice-tabs .count{background:#e3e9ee;color:#132a43;font-size:10px;padding:2px 6px;border-radius:10px;margin-left:6px}
-.invoice-tabs button.active .count{background:#132a43;color:#fff}
-
-/* Document filters */
-.document-filters{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
-.search-input{flex:1;min-width:200px;padding:8px 12px;border:1px solid #d5e0e5;border-radius:4px;font:12px 'DM Sans',sans-serif;color:#1d3042;background:#fff}
-.search-input:focus{outline:none;border-color:#137e87;box-shadow:0 0 0 2px #137e8720}
-.filter-select{padding:8px 12px;border:1px solid #d5e0e5;border-radius:4px;font:12px 'DM Sans',sans-serif;color:#1d3042;background:#fff;cursor:pointer;min-width:160px}
-.filter-select:focus{outline:none;border-color:#137e87;box-shadow:0 0 0 2px #137e8720}
-
-@media(max-width:560px){.editor-footer{padding:10px 12px}.footer-actions{gap:5px}.secondary-button{padding:9px 8px;font-size:9px}.preview-header{align-items:flex-start}.preview-header .export-actions{flex-wrap:wrap;justify-content:flex-end;max-width:78%}.preview-header .export-actions button{padding:5px 6px;font-size:7px}}
-.payment-entry{padding:11px;background:#f8fafb;border:1px solid #e2e9ec;border-radius:5px}.payment-button{margin-top:10px}.payment-history{margin-top:10px}.payment-history div{display:flex;justify-content:space-between;padding:7px 3px;border-bottom:1px solid #e6ecef;font-size:9px;color:#647582}.payment-history strong{color:#244b54}.recent-draft{width:100%;text-align:left;border:0;background:transparent;font-family:inherit;cursor:pointer}.recent-draft:hover{background:#f4f7f8}
-@page{size:A4;margin:0}
-@media print{
-  html,body{width:210mm;min-height:0;margin:0!important;padding:0!important;background:#fff!important}
-  body *{visibility:hidden!important}
-  .invoice-paper,.invoice-paper *{visibility:visible!important}
-  .invoice-paper{position:absolute;top:0;left:0;width:210mm;min-height:297mm;margin:0;padding:15mm 14mm;box-shadow:none!important;break-after:auto}
-  .paper-head,.paper-meta,.paper-customer,.paper-items,.paper-bottom,.payment-band,.payment-placeholder,.paper-footer{break-inside:avoid}
-  .paper-table-row{break-inside:avoid}
+/* ============================================
+   EDITOR FOOTER
+   ============================================ */
+.editor-footer {
+  min-height: 4.125rem;
+  height: auto;
+  padding: 0.625rem 1.4375rem;
+  gap: 0.625rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-surface-border);
+  background: var(--color-surface-white);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
-.preview-header{display:block}.preview-header>div:first-child{margin-bottom:8px}.preview-header .export-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px;max-width:100%}.preview-header .export-actions button{border:1px solid #d5e0e5;border-radius:4px;background:#fff;padding:7px 9px;color:#506876;font:500 8px 'DM Mono',monospace;white-space:nowrap}
-@media(max-width:560px){.preview-header .export-actions{max-width:100%;justify-content:flex-start}.preview-header .export-actions button{padding:6px 7px;font-size:7px}}
+.footer-actions { display: flex; gap: 0.5rem; }
+.secondary-button {
+  border: 1px solid var(--color-surface-border-strong);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-white);
+  border-radius: var(--radius-base);
+  padding: 0.625rem 0.8125rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  transition: all 150ms ease-out;
+}
+.secondary-button:hover {
+  border-color: var(--color-brand-teal-500);
+  color: var(--color-brand-teal-600);
+  background: var(--color-brand-teal-50);
+}
+.secondary-button:focus-visible {
+  outline: none;
+  ring: 2px solid var(--color-brand-teal-500);
+  ring-offset: 2px solid var(--color-surface-white);
+}
+
+/* ============================================
+   EXPORT ACTIONS
+   ============================================ */
+.export-actions { display: flex; align-items: center; gap: 0.3125rem; flex-wrap: wrap; }
+.preview-header .export-actions button {
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-white);
+  padding: 0.4375rem 0.5625rem;
+  color: var(--color-text-secondary);
+  font: 500 0.5rem 'DM Mono', monospace;
+  white-space: nowrap;
+  transition: all 150ms ease-out;
+}
+.preview-header .export-actions button:hover {
+  border-color: var(--color-brand-teal-500);
+  color: var(--color-brand-teal-600);
+  background: var(--color-brand-teal-50);
+}
+.preview-header .export-actions button:focus-visible {
+  outline: none;
+  ring: 2px solid var(--color-brand-teal-500);
+  ring-offset: 2px solid var(--color-surface-white);
+}
+.preview-header .export-actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ============================================
+   TOOLTIP STYLES (legacy - use Tooltip component instead)
+   ============================================ */
+.label-with-tooltip { position: relative; }
+.label-with-tooltip .tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  background: var(--color-brand-navy-800);
+  color: var(--color-text-inverse);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(0.25rem);
+  transition: opacity 150ms ease-out, visibility 150ms ease-out, transform 150ms ease-out;
+  z-index: var(--z-tooltip);
+  max-width: 16rem;
+}
+.label-with-tooltip .tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0.75rem;
+  border: 0.3125rem solid transparent;
+  border-top-color: var(--color-brand-navy-800);
+}
+.label-with-tooltip:hover .tooltip,
+.label-with-tooltip:focus-within .tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.optional { color: var(--color-text-tertiary); font-weight: 400; margin-left: 0.25rem; }
+
+/* ============================================
+   INVOICE TABS (alternative style)
+   ============================================ */
+.invoice-tabs-alt {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid var(--color-surface-border);
+  padding-bottom: 0.25rem;
+}
+.invoice-tabs-alt button {
+  padding: 0.5rem 1rem;
+  background: none;
+  border: none;
+  color: var(--color-text-tertiary);
+  font: 600 0.6875rem 'DM Mono', monospace;
+  cursor: pointer;
+  position: relative;
+  transition: color 150ms ease-out;
+}
+.invoice-tabs-alt button:hover { color: var(--color-brand-navy-800); }
+.invoice-tabs-alt button.active { color: var(--color-brand-navy-800); }
+.invoice-tabs-alt button.active::after {
+  content: "";
+  position: absolute;
+  bottom: -0.125rem;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--color-brand-navy-800);
+}
+.invoice-tabs-alt .count {
+  background: var(--color-surface-border);
+  color: var(--color-brand-navy-800);
+  font-size: 0.625rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 9999px;
+  margin-left: 0.375rem;
+}
+.invoice-tabs-alt button.active .count {
+  background: var(--color-brand-navy-800);
+  color: var(--color-text-inverse);
+}
+
+/* ============================================
+   DOCUMENT FILTERS
+   ============================================ */
+.document-filters {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.search-input {
+  flex: 1;
+  min-width: 12.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-base);
+  font: 0.75rem 'DM Sans', sans-serif;
+  color: var(--color-text-primary);
+  background: var(--color-surface-white);
+  transition: all 150ms ease-out;
+}
+.search-input:focus {
+  outline: none;
+  border-color: var(--color-brand-teal-500);
+  box-shadow: 0 0 0 2px rgba(19, 126, 135, 0.125);
+}
+.filter-select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-base);
+  font: 0.75rem 'DM Sans', sans-serif;
+  color: var(--color-text-primary);
+  background: var(--color-surface-white);
+  cursor: pointer;
+  min-width: 10rem;
+  transition: all 150ms ease-out;
+}
+.filter-select:focus {
+  outline: none;
+  border-color: var(--color-brand-teal-500);
+  box-shadow: 0 0 0 2px rgba(19, 126, 135, 0.125);
+}
+
+/* ============================================
+   MOBILE RESPONSIVE
+   ============================================ */
+@media (max-width: 35rem) {
+  .editor-footer { padding: 0.625rem 0.75rem; }
+  .footer-actions { gap: 0.3125rem; }
+  .secondary-button { padding: 0.5625rem 0.5rem; font-size: 0.5625rem; }
+  .preview-header { align-items: flex-start; }
+  .preview-header .export-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 78%; }
+  .preview-header .export-actions button { padding: 0.3125rem 0.375rem; font-size: 0.4375rem; }
+}
+
+/* ============================================
+   PAYMENT ENTRY
+   ============================================ */
+.payment-entry {
+  padding: 0.6875rem;
+  background: var(--color-surface-hover);
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-base);
+}
+.payment-button { margin-top: 0.625rem; }
+.payment-history { margin-top: 0.625rem; }
+.payment-history div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.4375rem 0.1875rem;
+  border-bottom: 1px solid var(--color-surface-border);
+  font-size: 0.5625rem;
+  color: var(--color-text-tertiary);
+}
+.payment-history strong { color: var(--color-text-secondary); }
+.recent-draft {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0.5rem 0;
+  border-radius: var(--radius-sm);
+  transition: background-color 150ms ease-out;
+}
+.recent-draft:hover { background: var(--color-surface-hover); }
+.recent-draft:focus-visible {
+  outline: none;
+  ring: 2px solid var(--color-brand-teal-500);
+  ring-offset: 2px solid var(--color-surface-white);
+}
+
+/* ============================================
+   PREVIEW HEADER
+   ============================================ */
+.preview-header { display: block; }
+.preview-header > div:first-child { margin-bottom: 0.5rem; }
+.preview-header .export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.375rem;
+  max-width: 100%;
+}
+.preview-header .export-actions button {
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-base);
+  background: var(--color-surface-white);
+  padding: 0.4375rem 0.5625rem;
+  color: var(--color-text-secondary);
+  font: 500 0.5rem 'DM Mono', monospace;
+  white-space: nowrap;
+  transition: all 150ms ease-out;
+}
+.preview-header .export-actions button:hover {
+  border-color: var(--color-brand-teal-500);
+  color: var(--color-brand-teal-600);
+  background: var(--color-brand-teal-50);
+}
+.preview-header .export-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+@media (max-width: 35rem) {
+  .preview-header .export-actions { max-width: 100%; justify-content: flex-start; }
+  .preview-header .export-actions button { padding: 0.375rem 0.4375rem; font-size: 0.4375rem; }
+}

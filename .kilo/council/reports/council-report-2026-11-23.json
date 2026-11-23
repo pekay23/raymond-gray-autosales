@@ -1,0 +1,86 @@
+{
+  "verdict": "FAIL",
+  "confidence": 0.92,
+  "blocking_issues": [
+    {
+      "severity": "CRITICAL",
+      "title": "No React Error Boundary",
+      "evidence": "app/layout.tsx:12",
+      "fix": "Wrap {children} in <ErrorBoundary fallback={<ErrorFallback />}>"
+    },
+    {
+      "severity": "CRITICAL",
+      "title": "Single-table invoice/receipt model allows invalid states",
+      "evidence": "db/001_receipts.sql:6-19",
+      "fix": "Normalize to invoices, invoice_lines, receipts, receipt_payments with CHECK constraints"
+    },
+    {
+      "severity": "CRITICAL",
+      "title": "No optimistic locking — concurrent edits lose data",
+      "evidence": "app/actions.ts:73-75",
+      "fix": "Add version column; UPDATE ... WHERE version = $x"
+    },
+    {
+      "severity": "HIGH",
+      "title": "jspdf in client bundle (200KB)",
+      "evidence": "package.json:20",
+      "fix": "Move PDF generation to server action"
+    },
+    {
+      "severity": "HIGH",
+      "title": "Invoice list not keyboard accessible",
+      "evidence": "components/InvoiceForm.tsx:80",
+      "fix": "Use <button> with role=\"option\", aria-selected"
+    },
+    {
+      "severity": "HIGH",
+      "title": "No rate limiting on mutating actions",
+      "evidence": "app/actions.ts",
+      "fix": "Add token bucket middleware"
+    },
+    {
+      "severity": "HIGH",
+      "title": "SSRF risk in PDF logo fetch",
+      "evidence": "lib/receipt-pdf.ts:45-52",
+      "fix": "Embed logo as base64 constant"
+    },
+    {
+      "severity": "HIGH",
+      "title": "No pagination on list endpoints",
+      "evidence": "app/actions.ts:176-206",
+      "fix": "Add cursor-based pagination params"
+    }
+  ],
+  "recommendations": [
+    { "area": "architecture", "description": "Extract receipt-domain.mjs to shared package; add unit tests for all calculation paths" },
+    { "area": "security", "description": "Add CSP header; sanitize all user content in PDF; validate UUID params" },
+    { "area": "performance", "description": "Split InvoiceForm with React.memo + context; stable useMemo keys" },
+    { "area": "accessibility", "description": "Fix color contrast (--muted); add aria-live to status; skip link; focus traps" },
+    { "area": "dx", "description": "Remove dev bypass from production build; add audit log table; configurable bank details" },
+    { "area": "testing", "description": "Add integration tests for issueDraft + recordPayment flows; E2E with Playwright" }
+  ],
+  "dissenting_opinions": [
+    { "persona": "Performance", "objection": "Moving PDF to server adds latency for preview. Keep client-side but lazy-load jspdf with dynamic import." },
+    { "persona": "Contrarian", "objection": "Normalizing schema is a breaking migration. Consider additive approach: new tables, dual-write, backfill, switch." },
+    { "persona": "UX/Accessibility", "objection": "Color contrast fix may require design review. Don't change --muted without stakeholder approval." }
+  ],
+  "stage1_responses": {
+    "Contrarian": "The application assumes the happy path. Error boundaries, network resilience, and edge cases are largely absent.",
+    "First-Principles": "The data model conflates invoice, receipt, and payment into one receipts table with status flags. This violates domain-driven design.",
+    "Security": "Authentication is solid (OIDC with PKCE), but authorization checks are inconsistent. Server actions trust the session subject but don't validate ownership on all paths.",
+    "Performance": "Client bundle includes heavy PDF generation (jspdf). Server actions lack query optimization. No caching strategy beyond revalidatePath.",
+    "UX/Accessibility": "Good visual design with DM Sans/Manrope typography. However, keyboard navigation, screen reader support, and focus management have significant gaps."
+  },
+  "stage2_rankings": {
+    "Contrarian": { "Response A": 1, "Response B": 2, "Response C": 3, "Response D": 4, "Response E": 5 },
+    "First-Principles": { "Response A": 3, "Response B": 1, "Response C": 2, "Response D": 4, "Response E": 5 },
+    "Security": { "Response A": 2, "Response B": 3, "Response C": 1, "Response D": 4, "Response E": 5 },
+    "Performance": { "Response A": 4, "Response B": 4, "Response C": 4, "Response D": 1, "Response E": 5 },
+    "UX/Accessibility": { "Response A": 2, "Response B": 1, "Response C": 3, "Response D": 4, "Response E": 5 }
+  },
+  "cost_usd": 0.12,
+  "latency_ms": 75000,
+  "timestamp": "2026-11-23T21:53:00Z",
+  "scope": "full",
+  "tier": "high"
+}
