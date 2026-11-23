@@ -3,7 +3,6 @@
 import React from "react";
 import { saveDraft, issueDraft, loadInvoice, listPayments, recordPayment } from "@/app/actions";
 import { money } from "@/lib/utils";
-import { InvoiceTabs } from "@/components/InvoiceTabs";
 
 type Tab = "drafts" | "issued" | "receipts";
 
@@ -29,8 +28,6 @@ interface InvoiceFormProps {
   subject: string;
   onItemClick: (id: string) => void;
   onNewClick: () => void;
-  onTabChange: (tab: Tab) => void;
-  counts: { drafts: number; issued: number; receipts: number };
   customer: Customer; setCustomer: React.Dispatch<React.SetStateAction<Customer>>;
   lines: Line[]; setLines: React.Dispatch<React.SetStateAction<Line[]>>;
   date: string; setDate: React.Dispatch<React.SetStateAction<string>>;
@@ -100,7 +97,7 @@ function InvoiceList({ items, onItemClick, onNewClick, activeTab }: { items: Inv
 }
 
 export function InvoiceForm({
-  items, activeTab, subject, onItemClick, onNewClick, onTabChange, counts,
+  items, activeTab, subject, onItemClick, onNewClick,
   customer, setCustomer,
   lines, setLines,
   date, setDate,
@@ -241,11 +238,6 @@ export function InvoiceForm({
           activeTab={activeTab}
         />
         <div className="editor-main">
-          <InvoiceTabs
-            activeTab={activeTab}
-            onTabChange={onTabChange}
-            counts={counts}
-          />
           <div className="editor-scroll">
             <div inert={status !== "draft"}>
               <section className="form-section">
@@ -297,7 +289,7 @@ export function InvoiceForm({
                     </div>
                     <div className="form-grid product-grid">
                       {documentKind === "automobile_works" && (
-                        <label>Line type<select value={line.lineKind} onChange={e => setLine(i, "lineKind", e.target.value)}><span className="tooltip">Type of work or part</span>
+                        <label>Line type<select value={line.lineKind} onChange={e => setLine(i, "lineKind", e.target.value)}>
                           <option value="spare_part">Spare part</option>
                           <option value="body_work">Body work</option>
                           <option value="spraying">Spraying</option>

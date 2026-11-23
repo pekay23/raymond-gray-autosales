@@ -7,6 +7,7 @@ import { buildInvoiceRows, toCsv, toExcelXml } from "@/lib/exports.mjs";
 import { calculateTotals } from "@/lib/receipt-domain.mjs";
 import { money, dateToday } from "@/lib/utils";
 import { InvoiceForm } from "@/components/InvoiceForm";
+import { InvoiceTabs } from "@/components/InvoiceTabs";
 import { InvoicePreview } from "@/components/InvoicePreview";
 
 type Line = { sku: string; description: string; unit: string; quantity: number; unitPrice: number; lineKind: string; hours?: number; rate?: number; panel?: string; paintCode?: string };
@@ -271,13 +272,16 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
           <option value="automobile_works">Automobile works</option>
         </select>
       </div>
+      <InvoiceTabs
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        counts={{ drafts: drafts.length, issued: issued.length, receipts: receipts.length }}
+      />
       <div className="builder-grid">
         <InvoiceForm
           items={filteredDrafts}
           activeTab={activeTab}
           subject={subject}
-          onTabChange={setActiveTab}
-          counts={{ drafts: drafts.length, issued: issued.length, receipts: receipts.length }}
           // Form state
           customer={customer} setCustomer={setCustomer}
           lines={lines} setLines={setLines}
