@@ -1,5 +1,7 @@
 import { jsPDF } from "jspdf";
-import { LOGO_BASE64 } from "./logo-base64";
+
+// Detect if running on server
+const isServer = typeof window === "undefined";
 
 export type ReceiptPdfData = {
   type: "invoice" | "receipt";
@@ -43,8 +45,27 @@ const money = (value: number) => `GHS ${(Number(value) || 0).toFixed(2)}`;
 
 const emptyOr = (value: string | undefined | null, fallback = "") => (value?.trim() ? value : fallback);
 
-// Use embedded base64 logo to prevent SSRF and improve performance
-const logo = LOGO_BASE64;
+// Logo loading function - server-safe
+async function loadLogo(): Promise<string | undefined> {
+  try {
+    if (isServer) {
+      const fs = await import("fs/promises");
+      const path = await import("path");
+      const logoPath = path.join(process.cwd(), "public", "RaymondgraylogoNoTextNoBG.png");
+      const data = await fs.readFile(logoPath);
+      return `data:image/png;base64,${data.toString("base64")}`;
+    } else {
+      const response = await fetch("/RaymondgraylogoNoTextNoBG.png");
+      if (!response.ok) return undefined;
+      const data = new Uint8Array(await response.arrayBuffer());
+      let binary = "";
+      for (let index = 0; index < data.length; index += 0x8000) binary += String.fromCharCode(...data.subarray(index, index + 0x8000));
+      return `data:image/png;base64,${btoa(binary)}`;
+    }
+  } catch {
+    return undefined;
+  }
+}
 
 export async function createReceiptPdf(data: ReceiptPdfData) {
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
@@ -95,6 +116,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   };
   const ensure = (height: number) => { if (y + height > pageBottom) newPage(); };
 
+  const logo = await loadLogo();
   if (logo) pdf.addImage(logo, "PNG", left, y, 14, 14, undefined, "FAST");
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(16);
