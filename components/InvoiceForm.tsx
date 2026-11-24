@@ -75,7 +75,7 @@ function InvoiceList({ items, onItemClick, onNewClick, activeTab }: { items: Inv
             <button className="secondary-button" onClick={onNewClick}>Create first {activeTab.slice(0, -1)}</button>
           </li>
         ) : (
-          items.map((item, index) => (
+          items.map((item) => (
             <li key={item.id} role="listitem">
               <button
                 type="button"

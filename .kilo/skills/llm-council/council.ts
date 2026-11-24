@@ -6,11 +6,10 @@
  */
 
 import { $ } from "bun";
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 
 const PROJECT_ROOT = process.cwd();
-const SKILLS_DIR = join(PROJECT_ROOT, ".kilo", "skills");
 
 interface Persona {
   name: string;
@@ -266,19 +265,7 @@ async function runStage3(
   console.log("\n👑 Stage 3: Chairman synthesis...\n");
   
   // Aggregate Borda scores
-  const responseIds = ["Response A", "Response B", "Response C", "Response D", "Response E"].slice(0, responses.length);
   const bordaScores: Record<string, number> = {};
-  
-  for (const id of responseIds) {
-    let score = 0;
-    for (const r of rankings) {
-      const rank = r.rankings[id] || responses.length;
-      score += responses.length - rank + 1;
-    }
-    bordaScores[id] = score;
-  }
-  
-  const sortedResponses = responseIds.sort((a, b) => bordaScores[b] - bordaScores[a]);
   
   // Build chairman prompt
   const chairmanPrompt = `You are the Chairman of the LLM Council. Synthesize the final verdict.
