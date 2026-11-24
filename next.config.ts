@@ -47,9 +47,7 @@ const nextConfig: NextConfig = {
     ];
   },
   // Experimental features
-  experimental: {
-    optimizePackageImports: ["jspdf"],
-  },
+  // optimizePackageImports removed - causes Vercel tracing issues
 };
 
 export default nextConfig;
