@@ -1,8 +1,5 @@
 import { jsPDF } from "jspdf";
 
-// Detect if running on server
-const isServer = typeof window === "undefined";
-
 export type ReceiptPdfData = {
   type: "invoice" | "receipt";
   documentKind?: "consumable" | "automobile_works";
@@ -35,6 +32,7 @@ export type ReceiptPdfData = {
   paymentReference: string;
   salesRep?: string;
   payments: { receipt_number: string; received_at: string; amount: number; method: string; reference: string }[];
+  logoDataUrl?: string; // Optional logo data URL (for server-side generation)
 };
 
 const navy: [number, number, number] = [19, 42, 67];
@@ -45,23 +43,16 @@ const money = (value: number) => `GHS ${(Number(value) || 0).toFixed(2)}`;
 
 const emptyOr = (value: string | undefined | null, fallback = "") => (value?.trim() ? value : fallback);
 
-// Logo loading function - server-safe
+// Logo loading - client-side only (server actions pass logo separately)
 async function loadLogo(): Promise<string | undefined> {
   try {
-    if (isServer) {
-      const fs = await import("fs/promises");
-      const path = await import("path");
-      const logoPath = path.join(process.cwd(), "public", "RaymondgraylogoNoTextNoBG.png");
-      const data = await fs.readFile(logoPath);
-      return `data:image/png;base64,${data.toString("base64")}`;
-    } else {
-      const response = await fetch("/RaymondgraylogoNoTextNoBG.png");
-      if (!response.ok) return undefined;
-      const data = new Uint8Array(await response.arrayBuffer());
-      let binary = "";
-      for (let index = 0; index < data.length; index += 0x8000) binary += String.fromCharCode(...data.subarray(index, index + 0x8000));
-      return `data:image/png;base64,${btoa(binary)}`;
-    }
+    if (typeof window === "undefined") return undefined;
+    const response = await fetch("/RaymondgraylogoNoTextNoBG.png");
+    if (!response.ok) return undefined;
+    const data = new Uint8Array(await response.arrayBuffer());
+    let binary = "";
+    for (let index = 0; index < data.length; index += 0x8000) binary += String.fromCharCode(...data.subarray(index, index + 0x8000));
+    return `data:image/png;base64,${btoa(binary)}`;
   } catch {
     return undefined;
   }
@@ -116,7 +107,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   };
   const ensure = (height: number) => { if (y + height > pageBottom) newPage(); };
 
-  const logo = await loadLogo();
+  const logo = data.logoDataUrl ?? await loadLogo();
   if (logo) pdf.addImage(logo, "PNG", left, y, 14, 14, undefined, "FAST");
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(16);

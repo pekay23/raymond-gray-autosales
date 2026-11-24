@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { createReceiptPdf, type ReceiptPdfData } from "@/lib/receipt-pdf";
+import { getLogoDataUrl } from "@/lib/logo-server";
 
 function assertDb() {
   if (!db) throw new Error("DATABASE_URL is not configured");
@@ -25,6 +26,8 @@ export async function generateReceiptPdf(invoiceId: string): Promise<{ blob: Buf
   if (!result.rowCount) throw new Error("Invoice not found or access denied.");
   
   const row = result.rows[0];
+  
+  const logoDataUrl = await getLogoDataUrl();
   
   // Build PDF data
   const pdfData: ReceiptPdfData = {
@@ -55,6 +58,7 @@ export async function generateReceiptPdf(invoiceId: string): Promise<{ blob: Buf
     paymentReference: (row.payment as { reference?: string })?.reference ?? "",
     salesRep: row.sales_rep ?? undefined,
     payments: [], // Will be fetched separately if needed
+    logoDataUrl,
   };
   
   // Fetch payments for receipt
@@ -64,6 +68,7 @@ export async function generateReceiptPdf(invoiceId: string): Promise<{ blob: Buf
       [invoiceId]
     );
     pdfData.payments = paymentsResult.rows as ReceiptPdfData["payments"];
+    pdfData.logoDataUrl = logoDataUrl;
   }
   
   const blob = await createReceiptPdf(pdfData);
@@ -90,6 +95,8 @@ export async function generateInvoicePdf(invoiceId: string): Promise<{ blob: Buf
   if (!result.rowCount) throw new Error("Invoice not found or access denied.");
   
   const row = result.rows[0];
+  
+  const logoDataUrl = await getLogoDataUrl();
   
   const pdfData: ReceiptPdfData = {
     type: "invoice",
@@ -119,6 +126,7 @@ export async function generateInvoicePdf(invoiceId: string): Promise<{ blob: Buf
     paymentReference: (row.payment as { reference?: string })?.reference ?? "",
     salesRep: row.sales_rep ?? undefined,
     payments: [],
+    logoDataUrl,
   };
   
   const blob = await createReceiptPdf(pdfData);
