@@ -2,7 +2,9 @@
   "name": "raymond-gray-autosales",
   "version": "1.0.0",
   "description": "",
-  "private": true,
+  "engines": {
+    "node": "20.x"
+  },
   "packageManager": "bun@1.4.x",
   "scripts": {
     "dev": "bun --bun next dev",
