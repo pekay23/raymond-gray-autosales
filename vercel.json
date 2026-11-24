@@ -4,5 +4,5 @@
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bun run build",
   "devCommand": "bun run dev",
-  "nodeVersion": "20.x"
+  "nodeVersion": "26.x"
 }

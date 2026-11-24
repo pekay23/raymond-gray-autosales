@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "packageManager": "bun@1.4.x",
   "scripts": {
