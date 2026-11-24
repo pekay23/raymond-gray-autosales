@@ -48,7 +48,7 @@ jobs:
           cache: true
       - run: bun install --frozen-lockfile
         if: steps.credentials.outputs.ready == 'true'
-      - run: bun install --global vercel@37.11.0
+      - run: bun install --global vercel@latest
         if: steps.credentials.outputs.ready == 'true'
       - name: Pull production settings
         if: steps.credentials.outputs.ready == 'true'
