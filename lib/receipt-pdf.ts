@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { LOGO_BASE64 } from "./logo-base64";
 
 export type ReceiptPdfData = {
   type: "invoice" | "receipt";
@@ -42,21 +43,14 @@ const money = (value: number) => `GHS ${(Number(value) || 0).toFixed(2)}`;
 
 const emptyOr = (value: string | undefined | null, fallback = "") => (value?.trim() ? value : fallback);
 
-async function logoDataUrl() {
-  const response = await fetch("/RaymondgraylogoNoTextNoBG.png");
-  if (!response.ok) return undefined;
-  const data = new Uint8Array(await response.arrayBuffer());
-  let binary = "";
-  for (let index = 0; index < data.length; index += 0x8000) binary += String.fromCharCode(...data.subarray(index, index + 0x8000));
-  return `data:image/png;base64,${btoa(binary)}`;
-}
+// Use embedded base64 logo to prevent SSRF and improve performance
+const logo = LOGO_BASE64;
 
 export async function createReceiptPdf(data: ReceiptPdfData) {
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
   const left = 14;
   const right = 196;
   const pageBottom = 290;
-  const logo = await logoDataUrl().catch(() => undefined);
   let y = 14;
 
   const label = (text: string, x: number, top: number, color = muted) => {

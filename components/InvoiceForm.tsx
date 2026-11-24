@@ -66,27 +66,35 @@ function InvoiceList({ items, onItemClick, onNewClick, activeTab }: { items: Inv
     <aside className="invoice-sidebar" aria-label={`${activeTab} list`}>
       <div className="sidebar-header">
         <h2>{activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</h2>
-        <button className="new-invoice-button" onClick={onNewClick} title="New invoice">＋ New</button>
+        <button className="new-invoice-button" onClick={onNewClick} title="New invoice" aria-label="Create new invoice">＋ New</button>
       </div>
-      <ul className="invoice-list" role="list">
+      <ul className="invoice-list" role="list" aria-label={`${activeTab} invoices`}>
         {items.length === 0 ? (
           <li className="empty-state">
             <p>No {activeTab} found</p>
             <button className="secondary-button" onClick={onNewClick}>Create first {activeTab.slice(0, -1)}</button>
           </li>
         ) : (
-          items.map((item) => (
-            <li key={item.id} className="invoice-list-item" onClick={() => onItemClick(item.id)}>
-              <div className="list-item-main">
-                <span className="list-customer">{item.customer || "Unnamed"}</span>
-                <span className="list-total">{money(item.total)}</span>
-              </div>
-              <div className="list-item-meta">
-                <span className="list-date">{item.date}</span>
-                <span className="list-status">{item.status}</span>
-                {item.documentNumber && <span className="list-doc-number">{item.documentNumber}</span>}
-                {item.document_kind && <span className="list-kind">{item.document_kind}</span>}
-              </div>
+          items.map((item, index) => (
+            <li key={item.id} role="listitem">
+              <button
+                type="button"
+                className="invoice-list-item w-full text-left"
+                onClick={() => onItemClick(item.id)}
+                aria-label={`${item.customer || "Unnamed"}, ${item.status}, total ${money(item.total)}`}
+                aria-pressed={false}
+              >
+                <div className="list-item-main">
+                  <span className="list-customer">{item.customer || "Unnamed"}</span>
+                  <span className="list-total">{money(item.total)}</span>
+                </div>
+                <div className="list-item-meta">
+                  <span className="list-date">{item.date}</span>
+                  <span className={`list-status ${item.status}`}>{item.status}</span>
+                  {item.documentNumber && <span className="list-doc-number">{item.documentNumber}</span>}
+                  {item.document_kind && <span className="list-kind">{item.document_kind}</span>}
+                </div>
+              </button>
             </li>
           ))
         )}
@@ -322,7 +330,7 @@ export function InvoiceForm({
             </section>
           </div>
           <div className="editor-footer">
-            <span className="save-status" role="status">{message}</span>
+            <span className="save-status" role="status" aria-live="polite">{message}</span>
             <div className="footer-actions">
               <button className="secondary-button" onClick={save} disabled={isPending || status !== "draft"}>{isPending ? "Saving\u2026" : "Save draft"}</button>
               <button className="primary-button" onClick={issue} disabled={isPending || status !== "draft"}>{isPending ? "Issuing\u2026" : "Issue invoice"}<span>↗</span></button>

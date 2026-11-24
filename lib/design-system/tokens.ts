@@ -96,7 +96,7 @@ export const tokens = {
     text: {
       primary: '#1d3042',   // --ink (body)
       secondary: '#4f6573', // Muted body
-      tertiary: '#758493',  // --muted (labels, placeholders) - 4.5:1 on canvas
+      tertiary: '#5f6c7b',  // --muted (labels, placeholders) - 4.5:1 on canvas
       inverse: '#ffffff',   // On navy/teal
       disabled: '#a0adb8',  // 3:1 on canvas (decoration only)
       link: '#137e87',      // --teal
