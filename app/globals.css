@@ -165,7 +165,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
    ============================================ */
 .builder-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(25rem, 0.86fr);
+  grid-template-columns: minmax(0, 1fr) minmax(28rem, 0.9fr);
   gap: 1.25rem;
   align-items: start;
 }

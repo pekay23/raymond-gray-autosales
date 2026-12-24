@@ -93,7 +93,7 @@ export function InvoicePreview({
           <span className="live-dot" /> LIVE PREVIEW
         </div>
         <div className="export-actions">
-          <button onClick={() => onPrint("invoice")}>Print invoice</button>
+          <button className="action-primary" onClick={() => onPrint("invoice")} aria-label="Print invoice preview">Print invoice</button>
           <button onClick={() => onPrint("receipt")} disabled={!canReceipt}>Print receipt</button>
           <button onClick={onSavePdf} disabled={!canReceipt}>Save PDF</button>
           <button onClick={onSharePdf} disabled={!canReceipt}>Share PDF</button>
@@ -189,7 +189,7 @@ export function InvoicePreview({
             <span>UNIT PRICE</span>
             <span>LINE TOTAL</span>
           </div>
-          {lines.map((l, i) => (
+          {lines.filter((l) => l.description.trim()).map((l, i) => (
             <div className="paper-table-row" key={i}>
               <span>{i + 1}</span>
               <span>{emptyOr(l.sku)}</span>

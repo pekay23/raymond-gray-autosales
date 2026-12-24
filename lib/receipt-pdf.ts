@@ -127,7 +127,8 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(7.5);
   pdf.setTextColor(...muted);
-  pdf.text("Raymond Gray Limited  ·  3rd Mukose Link, Accra  ·  0501 010 108  ·  contactus@raymond-gray.org", left, y + 22);
+  const contactLine = "Raymond Gray Limited  ·  3rd Mukose Link, Accra  ·  0501 010 108  ·  contactus@raymond-gray.org";
+  pdf.text(pdf.splitTextToSize(contactLine, right - left), left, y + 22);
   y += 27;
   rule(y, navy, 0.8);
   y += 9;
