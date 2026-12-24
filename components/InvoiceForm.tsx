@@ -28,6 +28,7 @@ interface InvoiceFormProps {
   onItemClick: (id: string) => void;
   onNewClick: () => void;
   onDraftDeleted: (id: string) => Promise<void>;
+  onDraftDuplicated: (id: string) => void;
   customer: Customer; setCustomer: React.Dispatch<React.SetStateAction<Customer>>;
   lines: Line[]; setLines: React.Dispatch<React.SetStateAction<Line[]>>;
   date: string; setDate: React.Dispatch<React.SetStateAction<string>>;
@@ -63,7 +64,7 @@ const startTransition = (callback: () => void) => {
   Promise.resolve().then(callback);
 };
 
-function InvoiceList({ items, onItemClick, onNewClick, onDraftDeleted, activeTab }: { items: InvoiceListItem[]; onItemClick: (id: string) => void; onNewClick: () => void; onDraftDeleted: (id: string) => Promise<void>; activeTab: Tab }) {
+function InvoiceList({ items, onItemClick, onNewClick, onDraftDeleted, onDraftDuplicated, activeTab }: { items: InvoiceListItem[]; onItemClick: (id: string) => void; onNewClick: () => void; onDraftDeleted: (id: string) => Promise<void>; onDraftDuplicated: (id: string) => void; activeTab: Tab }) {
   return (
     <aside className="invoice-sidebar" aria-label={`${activeTab} list`}>
       <div className="sidebar-header">
@@ -84,6 +85,7 @@ function InvoiceList({ items, onItemClick, onNewClick, onDraftDeleted, activeTab
                   <div className="list-item-meta"><span className="list-date">{item.date}</span><span className={`list-status ${item.status}`}>{item.status}</span>{item.documentNumber && <span className="list-doc-number">{item.documentNumber}</span>}{item.document_kind && <span className="list-kind">{item.document_kind}</span>}</div>
                 </button>
                 {activeTab === "drafts" && <button type="button" className="delete-draft-button" onClick={async () => { if (window.confirm("Delete this draft? This cannot be undone.")) await onDraftDeleted(item.id); }} aria-label={`Delete ${item.customer || "unnamed"} draft`}>Delete</button>}
+                {activeTab === "issued" && <button type="button" className="duplicate-draft-button" onClick={() => onDraftDuplicated(item.id)} aria-label={`Duplicate ${item.customer || "unnamed"} invoice`}>Duplicate</button>}
               </div>
             </li>
           ))
@@ -94,7 +96,7 @@ function InvoiceList({ items, onItemClick, onNewClick, onDraftDeleted, activeTab
 }
 
 export function InvoiceForm({
-  items, activeTab, subject: _subject, onItemClick, onNewClick, onDraftDeleted,
+  items, activeTab, subject: _subject, onItemClick, onNewClick, onDraftDeleted, onDraftDuplicated,
   customer, setCustomer,
   lines, setLines,
   date, setDate,
@@ -202,6 +204,7 @@ export function InvoiceForm({
           onItemClick={onItemClick}
           onNewClick={onNewClick}
           onDraftDeleted={onDraftDeleted}
+          onDraftDuplicated={onDraftDuplicated}
           activeTab={activeTab}
         />
         <div className="editor-main">
@@ -324,6 +327,7 @@ export function InvoiceForm({
             </section>
           </div>
           <div className="editor-footer">
+            <div className="mobile-total-summary"><span>Total</span><strong>{money(_total)}</strong><span>Balance</span><strong>{money(balance)}</strong></div>
             <span className="save-status" role="status" aria-live="polite">{message}</span>
             <div className="footer-actions">
               <button className="secondary-button" onClick={save} disabled={isPending || status !== "draft"}>{isPending ? "Saving\u2026" : "Save draft"}</button>

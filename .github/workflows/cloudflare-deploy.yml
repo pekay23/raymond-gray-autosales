@@ -21,7 +21,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
-          cache: true
       - run: bun install --frozen-lockfile
       - run: bun run test
       - run: bun run lint
@@ -50,7 +49,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
-          cache: true
       - run: bun install --frozen-lockfile
       - name: Build verified Cloudflare Worker artifact
         run: bunx opennextjs-cloudflare build

@@ -268,6 +268,10 @@
 .invoice-list-item-row .invoice-list-item { flex: 1; min-width: 0; }
 .delete-draft-button { align-self: center; border: 0; background: transparent; color: var(--color-text-tertiary); font-size: 0.7rem; padding: 0.5rem; }
 .delete-draft-button:hover, .delete-draft-button:focus-visible { color: #a45d54; text-decoration: underline; }
+.duplicate-draft-button { align-self: center; border: 0; background: transparent; color: var(--color-brand-teal-600); font-size: 0.7rem; padding: 0.5rem; }
+.duplicate-draft-button:hover, .duplicate-draft-button:focus-visible { text-decoration: underline; }
+.mobile-total-summary { display: none; }
+@media (max-width: 51.25rem) { .mobile-total-summary { display: flex; justify-content: space-between; gap: 1rem; padding: 0.75rem 0.875rem; margin: 0 0 0.75rem; background: var(--color-surface-pale); border: 1px solid var(--color-surface-border); border-radius: var(--radius-base); color: var(--color-text-secondary); } .mobile-total-summary strong { color: var(--color-brand-teal-600); } }
 .empty-state { padding: 1rem 0.5rem; }
 .empty-state p { margin: 0; font-size: 0.75rem; }
 @media (max-width: 51.25rem) {

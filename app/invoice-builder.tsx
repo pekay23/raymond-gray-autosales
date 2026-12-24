@@ -126,6 +126,10 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
       setMessage(error instanceof Error ? error.message : "Could not delete draft.");
     }
   };
+  const duplicateInvoice = (id: string) => {
+    void openInvoice(id);
+    setTimeout(() => { setSavedId(undefined); setSavedVersion(undefined); setStatus("draft"); setDocumentNumber(""); setReceiptNumber(""); setMessage("Invoice duplicated as a new draft. Save it when ready."); setActiveTab("drafts"); }, 50);
+  };
 
   const invoiceData = useMemo(() => ({
     type: documentType,
@@ -274,6 +278,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
           onItemClick={openInvoice}
           onNewClick={() => { setSavedId(undefined); setSavedVersion(undefined); setCustomer(emptyCustomer); setLines([emptyLine]); setDate(dateToday); setDueDate(""); setDelivery(100); setMethod("Accra delivery"); setDeliveryManual(false); setTax(0); setPaid(0); setNotes(""); setSalesRep(""); setDocumentNumber(""); setReceiptNumber(""); setStatus("draft"); setDocumentType("invoice"); setDocumentKind("consumable"); setPaymentMethod("Bank transfer"); setPaymentReference(""); setNewPayment(0); setPayments([]); setMessage(""); setActiveSection("edit"); }}
           onDraftDeleted={removeDraft}
+          onDraftDuplicated={duplicateInvoice}
         />
         <InvoicePreview
             mobileHidden={activeSection!=="preview"}
