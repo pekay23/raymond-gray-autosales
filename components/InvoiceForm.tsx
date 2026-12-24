@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { deleteDraft, issueDraft, recordPayment, saveDraft, listPayments } from "@/app/actions";
+import { issueDraft, recordPayment, saveDraft, listPayments } from "@/app/actions";
 import { money } from "@/lib/utils";
 
 type Tab = "drafts" | "issued" | "receipts";
