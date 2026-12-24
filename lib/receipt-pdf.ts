@@ -43,6 +43,28 @@ const money = (value: number) => `GHS ${(Number(value) || 0).toFixed(2)}`;
 
 const emptyOr = (value: string | undefined | null, fallback = "") => (value?.trim() ? value : fallback);
 
+async function registerProjectFonts(pdf: jsPDF) {
+  const fonts = [
+    ["/fonts/DM_Sans/DMSans-Regular.ttf", "DMSans", "normal"],
+    ["/fonts/DM_Mono/DMMono-Regular.ttf", "DMMono", "normal"],
+    ["/fonts/DM_Mono/DMMono-Medium.ttf", "DMMono", "bold"],
+  ] as const;
+  for (const [path, family, style] of fonts) {
+    try {
+      const response = await fetch(path);
+      if (!response.ok) continue;
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      let binary = "";
+      for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+      pdf.addFileToVFS(`${family}-${style}.ttf`, btoa(binary));
+      pdf.addFont(`${family}-${style}.ttf`, family, style);
+    } catch {
+      // Keep the built-in PDF font fallback if an asset cannot be loaded.
+    }
+  }
+  pdf.setFont("DMSans", "normal");
+}
+
 // Logo loading - client-side only (server actions pass logo separately)
 async function loadLogo(): Promise<string | undefined> {
   try {
@@ -62,19 +84,20 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   // Keep text and vector geometry crisp while using jsPDF's strongest stream
   // compression. The small transparent logo is embedded once per document.
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true, precision: 2 });
+  await registerProjectFonts(pdf);
   const left = 19.05;
   const right = 190.95;
   const pageBottom = 277.95;
   let y = 19.05;
 
   const label = (text: string, x: number, top: number, color = muted) => {
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont("DMSans", "normal");
     pdf.setFontSize(6.5);
     pdf.setTextColor(...color);
     pdf.text(text.toUpperCase(), x, top);
   };
   const value = (text: string, x: number, top: number, size = 9, color = ink) => {
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont("DMSans", "bold");
     pdf.setFontSize(size);
     pdf.setTextColor(...color);
     pdf.text(text, x, top, { maxWidth: 82 });
@@ -87,7 +110,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   const band = (text: string, top: number, color: [number, number, number] = navy) => {
     pdf.setFillColor(...color);
     pdf.rect(left, top, right - left, 7, "F");
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont("DMSans", "bold");
     pdf.setFontSize(7);
     pdf.setTextColor(255, 255, 255);
     pdf.text(text.toUpperCase(), left + 3, top + 4.7);
@@ -95,11 +118,11 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   const footer = () => {
     pdf.setDrawColor(226, 232, 236);
     pdf.line(left, 292, right, 292);
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont("DMSans", "normal");
     pdf.setFontSize(7);
     pdf.setTextColor(...muted);
     pdf.text("raymond-gray.org  ·  contactus@raymond-gray.org", left, 297);
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont("DMSans", "bold");
     pdf.text("RAYMOND GRAY LIMITED", right, 297, { align: "right" });
   };
   const newPage = () => {
@@ -112,18 +135,18 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   const logo = data.logoDataUrl ?? await loadLogo();
   const isProForma = data.type === "invoice" && data.status === "draft" && data.paid <= 0;
   if (logo) pdf.addImage(logo, "PNG", left, y, 45, 13, undefined, "SLOW");
-  pdf.setFont("helvetica", "bold");
+  pdf.setFont("DMSans", "bold");
   pdf.setFontSize(17);
   pdf.setTextColor(...navy);
   pdf.text(data.type === "receipt" ? "PAYMENT RECEIPT" : isProForma ? "PRO FORMA INVOICE" : "SALES INVOICE", right, y + 6, { align: "right" });
-  pdf.setFont("helvetica", "bold");
+  pdf.setFont("DMSans", "bold");
   pdf.setFontSize(7);
   pdf.setTextColor(...teal);
   const tagline = data.documentKind === "automobile_works"
     ? "BODY WORKS  ·  SPRAYING  ·  WORKMANSHIP  ·  SPARE PARTS  ·  OTHERS"
     : "AUTOMOTIVE PARTS  ·  FILTERS  ·  LUBRICANTS  ·  CONSUMABLES";
   pdf.text(tagline, left, y + 17);
-  pdf.setFont("helvetica", "normal");
+  pdf.setFont("DMSans", "normal");
   pdf.setFontSize(7.5);
   pdf.setTextColor(...muted);
   const contactLine = "Raymond Gray Limited  ·  3rd Mukose Link, Accra  ·  0501 010 108  ·  contactus@raymond-gray.org";
@@ -159,7 +182,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   value(emptyOr(data.customer.name), left + 2, y + 5, 9);
   const addressParts = [data.customer.address, data.customer.deliveryAddress && `Delivery: ${data.customer.deliveryAddress}`].filter(Boolean);
   const address = addressParts.length > 0 ? addressParts.join("\n") : "";
-  pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+  pdf.setFont("DMSans", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
   const addressLines = pdf.splitTextToSize(address, 82);
   if (addressLines[0]) pdf.text(addressLines, left + 2, y + 10);
   const detailX = left + 94;
@@ -178,7 +201,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   const tableHeader = () => {
     pdf.setFillColor(234, 244, 255);
     pdf.rect(left, y, right - left, 8, "F");
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(6.2); pdf.setTextColor(...navy);
+    pdf.setFont("DMSans", "bold"); pdf.setFontSize(6.2); pdf.setTextColor(...navy);
     const isAuto = data.documentKind === "automobile_works";
     const columns: [string, number, "left" | "right"][] = isAuto
       ? [["#", left + 2, "left"], ["LINE TYPE", left + 10, "left"], ["WORK / PART DESCRIPTION", left + 34, "left"], ["UNIT", left + 112, "left"], ["QTY / HRS", left + 130, "right"], ["RATE", left + 151, "right"], ["LINE TOTAL", right - 2, "right"]]
@@ -193,7 +216,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
     ensure(rowHeight + 1);
     if (y === 19.05) tableHeader();
     pdf.setDrawColor(232, 237, 240); pdf.setLineWidth(0.2); pdf.line(left, y + rowHeight, right, y + rowHeight);
-    pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor(...muted);
+    pdf.setFont("DMSans", "normal"); pdf.setFontSize(7); pdf.setTextColor(...muted);
     const isAuto = data.documentKind === "automobile_works";
     pdf.text(String(index + 1), left + 2, y + 5);
     const firstCol = isAuto ? (line.lineKind || "part").replace(/_/g, " ").toUpperCase() : emptyOr(line.sku);
@@ -203,7 +226,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
     pdf.text(emptyOr(line.unit, "Each"), left + 112, y + 5);
     pdf.text(String(line.quantity || 0), left + 138, y + 5, { align: "right" });
     pdf.text(money(line.unitPrice), right - 25, y + 5, { align: "right" });
-    pdf.setFont("helvetica", "bold"); pdf.setTextColor(...ink);
+    pdf.setFont("DMSans", "bold"); pdf.setTextColor(...ink);
     pdf.text(money(Number(line.quantity) * Number(line.unitPrice)), right - 2, y + 5, { align: "right" });
     y += rowHeight;
   }
@@ -220,10 +243,10 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
     label("Workmanship warranty", left + 2, y);
     value(emptyOr(data.notes).slice(0, 40) || "As agreed", left + 2, y + 5, 8);
     y += 14;
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.setTextColor(...ink);
+    pdf.setFont("DMSans", "bold"); pdf.setFontSize(8); pdf.setTextColor(...ink);
     pdf.text("Signatures:", left + 2, y);
     y += 8;
-    pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+    pdf.setFont("DMSans", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
     pdf.text("Customer: ____________________     Mechanic: ____________________     Date: __________", left + 2, y);
     y += 10;
   }
@@ -231,7 +254,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   ensure(74);
   y += 6;
   label("Order notes / product compatibility", left + 2, y);
-  pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+  pdf.setFont("DMSans", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
   const notesText = emptyOr(data.notes);
   if (notesText) pdf.text(pdf.splitTextToSize(notesText, 78).slice(0, 6), left + 2, y + 6);
   const totalsX = left + 92;
@@ -240,7 +263,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
     const top = y - 4 + index * 7;
     if (index === 3) { pdf.setFillColor(230, 243, 243); pdf.rect(totalsX - 1, top - 5, right - totalsX + 1, 7, "F"); }
     if (index === 5) { pdf.setFillColor(255, 242, 213); pdf.rect(totalsX - 1, top - 5, right - totalsX + 1, 7, "F"); }
-    pdf.setFont("helvetica", index === 3 || index === 5 ? "bold" : "normal"); pdf.setFontSize(8); pdf.setTextColor(...(index === 3 ? teal : index === 5 ? [102, 79, 36] as [number, number, number] : muted));
+    pdf.setFont("DMSans", index === 3 || index === 5 ? "bold" : "normal"); pdf.setFontSize(8); pdf.setTextColor(...(index === 3 ? teal : index === 5 ? [102, 79, 36] as [number, number, number] : muted));
     pdf.text(name.toUpperCase(), totalsX + 2, top);
     pdf.text(money(Number(amount)), right - 2, top, { align: "right" });
   });
@@ -248,7 +271,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   band(data.type === "receipt" ? "Payment receipt details" : "Payment information", y, teal);
   y += 12;
   if (data.type === "receipt") {
-    pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+    pdf.setFont("DMSans", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
     const receivedBy = data.salesRep || "Sales Representative";
     const payMethod = data.payments[0]?.method || data.paymentMethod;
     const payRef = data.payments[0]?.reference || data.paymentReference;
@@ -256,9 +279,9 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
     pdf.text(`Reference: ${emptyOr(payRef)}`, left + 2, y + 5);
     y += 10;
   }
-  pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.setTextColor(...ink);
+  pdf.setFont("DMSans", "bold"); pdf.setFontSize(8); pdf.setTextColor(...ink);
   pdf.text("STANBIC BANK  ·  HEAD OFFICE BRANCH", left + 2, y);
-  pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+  pdf.setFont("DMSans", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
   pdf.text("Account name: Raymond Gray Limited  ·  Account number: 9040001776511", left + 2, y + 5);
   pdf.text("Bank transfer or cheque payable to Raymond Gray Limited.", left + 2, y + 10);
   if (isProForma) {
@@ -266,7 +289,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
     pdf.setFillColor(255, 248, 233);
     pdf.setDrawColor(234, 213, 173);
     pdf.rect(left, y - 4, right - left, 9, "FD");
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(128, 100, 38);
+    pdf.setFont("DMSans", "bold"); pdf.setFontSize(7); pdf.setTextColor(128, 100, 38);
     pdf.text("PRO FORMA — PAYMENT HAS NOT BEEN RECEIVED. ISSUE THIS INVOICE AFTER CONFIRMING THE SALE.", left + 3, y + 1.5, { maxWidth: right - left - 6 });
   }
   footer();
