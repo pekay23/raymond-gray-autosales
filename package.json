@@ -11,8 +11,9 @@
     "build": "bun --bun next build",
     "start": "bun --bun next start",
     "lint": "bunx eslint .",
+    "typecheck": "bunx tsc --noEmit",
     "test": "bun test",
-    "verify:deployment": "bun run test && bun run lint && bun run build",
+    "verify:deployment": "bun run test && bun run lint && bun run typecheck && bun run build",
     "test:fixtures": "bun test ./tests/cloudflare-invoice-fixture.integration.ts ./tests/cloudflare-legacy-reconciliation-fixture.integration.ts"
   },
   "keywords": [],
