@@ -74,7 +74,6 @@ function InvoiceList({ items, onItemClick, onNewClick, onDraftDeleted, activeTab
         {items.length === 0 ? (
           <li className="empty-state">
             <p>No {activeTab} found</p>
-            <button className="secondary-button" onClick={onNewClick}>Create first {activeTab.slice(0, -1)}</button>
           </li>
         ) : (
           items.map((item) => (

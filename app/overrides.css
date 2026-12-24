@@ -267,6 +267,14 @@
 .invoice-list-item-row .invoice-list-item { flex: 1; min-width: 0; }
 .delete-draft-button { align-self: center; border: 0; background: transparent; color: var(--color-text-tertiary); font-size: 0.7rem; padding: 0.5rem; }
 .delete-draft-button:hover, .delete-draft-button:focus-visible { color: #a45d54; text-decoration: underline; }
+.empty-state { padding: 1rem 0.5rem; }
+.empty-state p { margin: 0; font-size: 0.75rem; }
+@media (max-width: 51.25rem) {
+  .invoice-sidebar { padding: 0.75rem; }
+  .invoice-sidebar .sidebar-header { margin-bottom: 0.5rem; }
+  .invoice-list { max-height: 14rem; overflow-y: auto; }
+  .invoice-list-item { padding: 0.625rem 0.6875rem; }
+}
 
 /* ============================================
    PREVIEW HEADER
