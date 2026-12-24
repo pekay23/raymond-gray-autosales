@@ -47,7 +47,7 @@ const emptyOr = (value: string | undefined | null, fallback = "") => (value?.tri
 async function loadLogo(): Promise<string | undefined> {
   try {
     if (typeof window === "undefined") return undefined;
-    const response = await fetch("/RaymondgraylogoNoTextNoBG.png");
+    const response = await fetch("/raymond-gray-wordmark.png");
     if (!response.ok) return undefined;
     const data = new Uint8Array(await response.arrayBuffer());
     let binary = "";
@@ -62,10 +62,10 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   // Keep text and vector geometry crisp while using jsPDF's strongest stream
   // compression. The small transparent logo is embedded once per document.
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true, precision: 2 });
-  const left = 14;
-  const right = 196;
-  const pageBottom = 290;
-  let y = 14;
+  const left = 19.05;
+  const right = 190.95;
+  const pageBottom = 277.95;
+  let y = 19.05;
 
   const label = (text: string, x: number, top: number, color = muted) => {
     pdf.setFont("helvetica", "normal");
@@ -105,7 +105,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   const newPage = () => {
     footer();
     pdf.addPage();
-    y = 15;
+    y = 19.05;
   };
   const ensure = (height: number) => { if (y + height > pageBottom) newPage(); };
 
@@ -191,7 +191,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
     const description = pdf.splitTextToSize(emptyOr(line.description), 70);
     const rowHeight = Math.max(8, description.length * 3.4 + 3);
     ensure(rowHeight + 1);
-    if (y === 15) tableHeader();
+    if (y === 19.05) tableHeader();
     pdf.setDrawColor(232, 237, 240); pdf.setLineWidth(0.2); pdf.line(left, y + rowHeight, right, y + rowHeight);
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor(...muted);
     const isAuto = data.documentKind === "automobile_works";
