@@ -110,6 +110,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   const ensure = (height: number) => { if (y + height > pageBottom) newPage(); };
 
   const logo = data.logoDataUrl ?? await loadLogo();
+  const isProForma = data.type === "invoice" && data.status === "draft" && data.paid <= 0;
   if (logo) pdf.addImage(logo, "PNG", left, y, 14, 14, undefined, "SLOW");
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(16);
@@ -118,7 +119,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(17);
   pdf.setTextColor(...navy);
-  pdf.text(data.type === "receipt" ? "PAYMENT RECEIPT" : "SALES INVOICE", right, y + 6, { align: "right" });
+  pdf.text(data.type === "receipt" ? "PAYMENT RECEIPT" : isProForma ? "PRO FORMA INVOICE" : "SALES INVOICE", right, y + 6, { align: "right" });
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(7);
   pdf.setTextColor(...teal);
@@ -264,6 +265,14 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
   pdf.text("Account name: Raymond Gray Limited  ·  Account number: 9040001776511", left + 2, y + 5);
   pdf.text("Bank transfer or cheque payable to Raymond Gray Limited.", left + 2, y + 10);
+  if (isProForma) {
+    y += 20;
+    pdf.setFillColor(255, 248, 233);
+    pdf.setDrawColor(234, 213, 173);
+    pdf.rect(left, y - 4, right - left, 9, "FD");
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor(128, 100, 38);
+    pdf.text("PRO FORMA — PAYMENT HAS NOT BEEN RECEIVED. ISSUE THIS INVOICE AFTER CONFIRMING THE SALE.", left + 3, y + 1.5, { maxWidth: right - left - 6 });
+  }
   footer();
   return pdf.output("blob");
 }

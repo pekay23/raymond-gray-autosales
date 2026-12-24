@@ -86,6 +86,7 @@ export function InvoicePreview({
   onExportXls,
   canReceipt,
 }: InvoicePreviewProps) {
+  const isProForma = documentType === "invoice" && status === "draft" && paid <= 0;
   return (
     <aside className={mobileHidden?"preview-panel mobile-hidden":"preview-panel"}>
       <div className="preview-header">
@@ -111,7 +112,7 @@ export function InvoicePreview({
             <small>Raymond Gray Limited&nbsp; · &nbsp;3rd Mukose Link, Accra<br />0501 010 108&nbsp; · &nbsp;contactus@raymond-gray.org</small>
           </div>
           <div className="invoice-title">
-            <span>{documentType === "receipt" ? "PAYMENT RECEIPT" : "SALES INVOICE"}</span>
+            <span>{documentType === "receipt" ? "PAYMENT RECEIPT" : isProForma ? "PRO FORMA INVOICE" : "SALES INVOICE"}</span>
             <strong>{status.toUpperCase()}</strong>
           </div>
         </header>
@@ -231,7 +232,7 @@ export function InvoicePreview({
           Account name: Raymond Gray Limited &nbsp;·&nbsp; Account number: 9040001776511<br />
           Bank transfer or cheque payable to Raymond Gray Limited.
         </div>
-        {status === "draft" && <div className="paper-disclaimer">DRAFT PREVIEW — ISSUE THIS INVOICE TO ASSIGN ITS PERMANENT DOCUMENT NUMBER.</div>}
+        {isProForma && <div className="paper-disclaimer">PRO FORMA — PAYMENT HAS NOT BEEN RECEIVED. ISSUE THIS INVOICE AFTER CONFIRMING THE SALE.</div>}
         <footer className="paper-footer">raymond-gray.org&nbsp; · &nbsp;contactus@raymond-gray.org <span>RAYMOND GRAY LIMITED</span></footer>
       </article>
       <div className="preview-caption">
