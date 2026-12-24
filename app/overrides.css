@@ -78,6 +78,16 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+.paper-brand { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.45rem; row-gap: 0.2rem; min-width: 0; }
+.paper-brand img { grid-row: span 2; margin-right: 0 !important; }
+.paper-brand-name { font-weight: 700; font-size: 1rem; line-height: 1; color: var(--color-brand-navy-800); white-space: nowrap; }
+.paper-brand small { grid-column: 2; color: var(--color-text-tertiary); line-height: 1.35; }
+@media (max-width: 75rem) {
+  .builder-grid { grid-template-columns: 1fr; }
+  .editor-layout { grid-template-columns: 1fr; }
+  .invoice-sidebar { position: static; max-height: none; }
+  .preview-panel { position: static; max-height: none; }
+}
 
 /* ============================================
    TOOLTIP STYLES (legacy - use Tooltip component instead)
