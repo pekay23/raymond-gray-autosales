@@ -10,7 +10,9 @@ The workspace generates sequentially numbered sales invoices and payment receipt
 
 1. Copy `.env.example` to `.env.local` and fill in the OIDC client and Neon connection settings.
 2. Ask an Auth administrator to invite the account to the AutoSales realm. Do not add an app-local email or subject allowlist.
-3. Apply `db/001_receipts.sql` to the AutoSales Neon database.
-4. Run `npm ci`, `npm test`, `npm run lint`, and `npm run build`.
+3. For a new database, apply migrations 001 through 004 in order. Review `db/005_legacy_003_004_reconciliation.sql` for databases still on 001/002 before applying it.
+4. Run `bun install --frozen-lockfile` and `bun run verify:deployment`.
 
 Production OIDC registration and the `autosales.raymond-gray.org` callback are configured. See `docs/production-setup.md` for the current deployment details.
+
+Local database integration tests require an isolated package with `@electric-sql/pglite` and `@electric-sql/pglite-socket` installed. Set `RG_FIXTURE_AUTH_PACKAGE` to its absolute package.json path and run `bun run test:fixtures`.

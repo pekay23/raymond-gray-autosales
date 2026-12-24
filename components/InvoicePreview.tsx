@@ -4,6 +4,7 @@ import Image from "next/image";
 import { money, emptyOr, formatDate } from "@/lib/utils";
 
 interface InvoicePreviewProps {
+  mobileHidden?:boolean;
   documentType: "invoice" | "receipt";
   documentNumber: string;
   receiptNumber: string;
@@ -57,7 +58,7 @@ interface InvoicePreviewProps {
 }
 
 export function InvoicePreview({
-  documentType,
+  mobileHidden=false,  documentType,
   documentNumber,
   receiptNumber,
   date,
@@ -86,7 +87,7 @@ export function InvoicePreview({
   canReceipt,
 }: InvoicePreviewProps) {
   return (
-    <aside className="preview-panel">
+    <aside className={mobileHidden?"preview-panel mobile-hidden":"preview-panel"}>
       <div className="preview-header">
         <div>
           <span className="live-dot" /> LIVE PREVIEW

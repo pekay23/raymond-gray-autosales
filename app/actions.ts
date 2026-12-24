@@ -1,12 +1,13 @@
 "use server";
 
 import { auth } from "@/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { recalculateInvoice } from "@/lib/receipt-domain.mjs";
 
 function assertDb() {
+  const db=getDb();
   if (!db) throw new Error("DATABASE_URL is not configured");
   return db;
 }
@@ -39,10 +40,11 @@ async function logAudit(
   entityType: string,
   entityId: string,
   oldData: unknown,
-  newData: unknown
+  newData: unknown,
+  database: Pick<ReturnType<typeof assertDb>, "query"> = assertDb()
 ) {
   try {
-    await assertDb().query(
+    await database.query(
       `INSERT INTO audit_log (subject, action, entity_type, entity_id, old_data, new_data)
        VALUES ($1, $2, $3, $4, $5, $6)`,
       [subject, action, entityType, entityId, JSON.stringify(oldData), JSON.stringify(newData)]
@@ -148,31 +150,17 @@ export async function saveDraft(input: unknown) {
     if (existing.rowCount) oldData = existing.rows[0];
     
     // Optimistic locking: check version
-    if (data.version !== undefined) {
-      result = await assertDb().query(
-        `UPDATE receipts 
-         SET updated_at=now(), document_kind=$2, document_date=$3, due_date=$4, 
-             customer=$5, lines=$6, delivery=$7, payment=$8, notes=$9, totals=$10, sales_rep=$11,
-             version = version + 1
-         WHERE id=$12 AND created_by_subject=$1 AND status='draft' AND version = $13
-         RETURNING id, version`,
-        [subject, ...values.slice(1), data.id, data.version]
-      );
-      if (!result.rowCount) {
-        throw new Error("This draft was modified by another user. Please reload and try again.");
-      }
-    } else {
-      // Fallback for clients not sending version
-      result = await assertDb().query(
-        `UPDATE receipts 
-         SET updated_at=now(), document_kind=$2, document_date=$3, due_date=$4, 
-             customer=$5, lines=$6, delivery=$7, payment=$8, notes=$9, totals=$10, sales_rep=$11,
-             version = version + 1
-         WHERE id=$12 AND created_by_subject=$1 AND status='draft'
-         RETURNING id, version`,
-        [subject, ...values.slice(1), data.id]
-      );
-    }
+    if (data.version === undefined) throw new Error("Reload the draft before saving; its version is required.");
+    result = await assertDb().query(
+      `UPDATE receipts
+       SET updated_at=now(), document_kind=$2, document_date=$3, due_date=$4,
+           customer=$5, lines=$6, delivery=$7, payment=$8, notes=$9, totals=$10, sales_rep=$11,
+           version = version + 1
+       WHERE id=$12 AND created_by_subject=$1 AND status='draft' AND version=$13
+       RETURNING id,version`,
+      [subject,...values.slice(1),data.id,data.version]
+    );
+    if(!result.rowCount)throw new Error("This draft was modified or access was denied. Please reload and try again.");
   } else {
     result = await assertDb().query(
       `INSERT INTO receipts (created_by_subject, document_kind, document_date, due_date, customer, lines, delivery, payment, notes, totals, sales_rep, version)
@@ -263,7 +251,7 @@ export async function issueDraft(id: string) {
     
     // Fetch new data for audit log
     const newData = await client.query("SELECT * FROM receipts WHERE id=$1", [id]);
-    await logAudit(subject, "ISSUE", "receipt", id, oldData, newData.rows[0] ?? null);
+    await logAudit(subject, "ISSUE", "receipt", id, oldData, newData.rows[0] ?? null, client);
     
     revalidatePath("/");
     return { id, status, documentNumber, receiptNumber };
@@ -285,7 +273,7 @@ export async function loadInvoice(id: string) {
   if (!uuidRegex.test(id)) throw new Error("Invalid invoice ID format.");
   
   const result = await assertDb().query(
-    "SELECT id, document_number, receipt_number, status, document_kind, document_date, due_date, customer, lines, delivery, payment, notes, totals, sales_rep, version FROM receipts WHERE id=$1 AND created_by_subject=$2",
+    "SELECT id, document_number, receipt_number, status, document_kind, to_char(document_date,'YYYY-MM-DD') AS document_date, to_char(due_date,'YYYY-MM-DD') AS due_date, customer, lines, delivery, payment, notes, totals, sales_rep, version FROM receipts WHERE id=$1 AND created_by_subject=$2",
     [id, subject]
   );
   if (!result.rowCount) throw new Error("Invoice not found or access denied.");
@@ -335,7 +323,7 @@ export async function recordPayment(id: string, amount: number, method: string, 
     
     // Fetch new data for audit log
     const newData = await client.query("SELECT * FROM receipts WHERE id=$1", [id]);
-    await logAudit(subject, "PAYMENT", "receipt", id, oldData, newData.rows[0] ?? null);
+    await logAudit(subject, "PAYMENT", "receipt", id, oldData, newData.rows[0] ?? null, client);
     
     revalidatePath("/");
     return { receiptNumber: number, balance: remaining, status };

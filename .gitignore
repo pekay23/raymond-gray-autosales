@@ -7,3 +7,11 @@ coverage/
 
 .vercel
 .env*
+
+.open-next/
+.dev.vars
+.dev.vars.*
+
+.DS_Store
+
+.wrangler/

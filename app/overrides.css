@@ -67,8 +67,8 @@
 /* ============================================
    TOOLTIP STYLES (legacy - use Tooltip component instead)
    ============================================ */
-.label-with-tooltip { position: relative; }
-.label-with-tooltip .tooltip {
+:is(.label-with-tooltip,label:has(> .tooltip)) { position: relative; }
+:is(.label-with-tooltip,label:has(> .tooltip)) .tooltip {
   position: absolute;
   bottom: 100%;
   left: 0;
@@ -78,7 +78,8 @@
   color: var(--color-text-inverse);
   font-size: 0.75rem;
   line-height: 1.3;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border-radius: var(--radius-sm);
   opacity: 0;
   visibility: hidden;
@@ -87,7 +88,7 @@
   z-index: var(--z-tooltip);
   max-width: 16rem;
 }
-.label-with-tooltip .tooltip::after {
+:is(.label-with-tooltip,label:has(> .tooltip)) .tooltip::after {
   content: "";
   position: absolute;
   top: 100%;
@@ -95,8 +96,8 @@
   border: 0.3125rem solid transparent;
   border-top-color: var(--color-brand-navy-800);
 }
-.label-with-tooltip:hover .tooltip,
-.label-with-tooltip:focus-within .tooltip {
+:is(.label-with-tooltip,label:has(> .tooltip)):hover .tooltip,
+:is(.label-with-tooltip,label:has(> .tooltip)):focus-within .tooltip {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
@@ -271,4 +272,13 @@
 @media (max-width: 35rem) {
   .preview-header .export-actions { max-width: 100%; justify-content: flex-start; }
   .preview-header .export-actions button { padding: 0.375rem 0.4375rem; font-size: 0.4375rem; }
+}
+/* Existing accessibility intent, using CSS rather than unconfigured Tailwind utility classes. */
+.skip-to-main{position:absolute;left:1rem;top:-5rem;z-index:9999;background:var(--color-brand-navy-800);color:white;padding:.5rem 1rem;border-radius:var(--radius-base);font-weight:600}
+.skip-to-main:focus{top:1rem}
+.form-grid select,.product-grid select{width:100%;min-width:0;border:1px solid var(--color-surface-border);border-radius:var(--radius-base);padding:.65rem;background:var(--color-surface-white);color:var(--color-text-primary);font:inherit}
+
+/* Contain contextual hint text within its field on narrow screens. */
+@media (max-width: 35rem) {
+  :is(.label-with-tooltip,label:has(> .tooltip)) .tooltip { width: max-content; max-width: 100%; }
 }

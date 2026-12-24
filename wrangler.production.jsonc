@@ -1,0 +1,45 @@
+{
+  "name": "raymond-gray-autosales",
+  "account_id": "b92155512e8604bae644ef0e55f94749",
+  "main": "cloudflare-production-worker.ts",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "vars": {
+    "RG_RUNTIME": "cloudflare",
+    "RG_AUTOSALES_AUTH_SERVICE": "production",
+    "RG_AUTOSALES_RELEASE_STATE": "live",
+    "AUTH_URL": "https://autosales.raymond-gray.org",
+    "NEXTAUTH_URL": "https://autosales.raymond-gray.org",
+    "OIDC_ISSUER": "https://auth.raymond-gray.org/api/auth",
+    "OIDC_CLIENT_ID": "WeeDmZXFjbTitptScAYKOEkFfAEDONsD"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "images": {
+    "binding": "IMAGES"
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "services": [
+    {
+      "binding": "AUTH_PRODUCTION",
+      "service": "raymond-gray-auth"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "autosales.raymond-gray.org",
+      "custom_domain": true
+    }
+  ]
+}

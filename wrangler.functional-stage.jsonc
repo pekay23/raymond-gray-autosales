@@ -1,0 +1,38 @@
+{
+  "name": "raymond-gray-autosales-staging",
+  "account_id": "b92155512e8604bae644ef0e55f94749",
+  "main": "cloudflare-functional-stage-worker.ts",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "vars": {
+    "RG_RUNTIME": "cloudflare",
+    "AUTH_URL": "https://raymond-gray-autosales-staging.mazisiparkes.workers.dev",
+    "NEXTAUTH_URL": "https://raymond-gray-autosales-staging.mazisiparkes.workers.dev",
+    "OIDC_ISSUER": "https://raymond-gray-auth-staging.mazisiparkes.workers.dev/api/auth",
+    "OIDC_CLIENT_ID": "cloudflare-autosales-fixture",
+    "RG_AUTOSALES_FIXTURE": "approved-empty-project"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "images": {
+    "binding": "IMAGES"
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "services": [
+    {
+      "binding": "AUTH_IDENTITY",
+      "service": "raymond-gray-auth-staging"
+    }
+  ]
+}

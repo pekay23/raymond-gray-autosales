@@ -2,7 +2,7 @@
 
 This record captures the current Auto Sales production identity and hosting configuration.
 
-Production Auth client registration and the Vercel deployment are complete. Auth realm membership controls app access; the app prints the generic staff label “Sales Representative” on payment receipts. The authenticated OIDC subject remains available in the internal audit record and personal email addresses are not printed.
+Production Auth client registration and the Cloudflare Worker deployment are configured. Auth realm membership controls app access; the app prints the generic staff label “Sales Representative” on payment receipts. The authenticated OIDC subject remains available in the internal audit record and personal email addresses are not printed.
 
 ## Identity provider client
 
@@ -23,15 +23,15 @@ The shared-auth contract requires exact callback/logout registration and indepen
 ## Hosting and data
 
 - Git repository: `https://github.com/pekay23/raymond-gray-autosales` (private)
-- Vercel project: `raymond-gray-autosales` (linked to the GitHub repository)
+- Cloudflare Worker: `raymond-gray-autosales` (deployed from GitHub Actions)
 - Production branch: `main`
 - CI must pass tests, lint and build before a change can merge to `main`; production deployment must run only from `main`.
 - Neon project: `RG-AutoSales` (created; migration applied)
 - Migration: `db/001_receipts.sql`
-- Database credentials must be kept as Vercel encrypted environment variables and GitHub Actions must not receive the production database URL.
-- Custom hostname: `autosales.raymond-gray.org`; Vercel domain configured and Cloudflare CNAME points to `cname.vercel-dns.com` with proxy disabled.
-- Vercel Production has the OIDC issuer, client ID, and encrypted client secret. The obsolete `AUTOSALES_ALLOWED_SUBJECTS` Production variable has been removed.
-- No per-user OIDC subject allowlist is required in Vercel or GitHub. Realm membership is administered in the shared Auth service; the confidential client secret remains in Vercel Production.
+- Database credentials must be kept as encrypted Cloudflare Worker secrets and GitHub Actions must not receive the production database URL.
+- Custom hostname: `autosales.raymond-gray.org`, routed to the production Cloudflare Worker.
+- Cloudflare Worker secrets hold the OIDC client secret and database URL. The obsolete `AUTOSALES_ALLOWED_SUBJECTS` variable has been removed.
+- No per-user OIDC subject allowlist is required in Cloudflare or GitHub. Realm membership is administered in the shared Auth service.
 - This GitHub account's current plan rejected required rulesets on a private repository. GitHub Actions runs checks on pull requests, but GitHub does not enforce them as merge requirements on this plan. The workflow's production job itself depends on successful checks.
 
 ## Invoice defaults from the supplied workbook

@@ -1,11 +1,12 @@
 "use server";
 
 import { auth } from "@/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { createReceiptPdf, type ReceiptPdfData } from "@/lib/receipt-pdf";
 import { getLogoDataUrl } from "@/lib/logo-server";
 
 function assertDb() {
+  const db=getDb();
   if (!db) throw new Error("DATABASE_URL is not configured");
   return db;
 }

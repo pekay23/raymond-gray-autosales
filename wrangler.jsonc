@@ -1,0 +1,30 @@
+{
+  "name": "raymond-gray-autosales-staging",
+  "account_id": "b92155512e8604bae644ef0e55f94749",
+  "main": "cloudflare-stage-worker.ts",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "vars": {
+    "RG_RUNTIME": "cloudflare",
+    "DATABASE_URL": "postgresql://synthetic:synthetic@127.0.0.1:19999/synthetic?sslmode=require",
+    "AUTH_URL": "https://raymond-gray-autosales-staging.mazisiparkes.workers.dev",
+    "NEXTAUTH_URL": "https://raymond-gray-autosales-staging.mazisiparkes.workers.dev",
+    "OIDC_ISSUER": "https://example.invalid",
+    "OIDC_CLIENT_ID": "synthetic",
+    "OIDC_CLIENT_SECRET": "synthetic"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "images": {
+    "binding": "IMAGES"
+  }
+}

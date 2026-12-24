@@ -47,6 +47,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
   const [salesRep, setSalesRep] = useState("");
   const [message, setMessage] = useState("");
   const [savedId, setSavedId] = useState<string | undefined>();
+  const [savedVersion,setSavedVersion] = useState<number | undefined>();
   const [documentNumber, setDocumentNumber] = useState("");
   const [receiptNumber, setReceiptNumber] = useState("");
   const [status, setStatus] = useState("draft");
@@ -87,6 +88,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
     try {
       const row = await loadInvoice(id);
       setSavedId(row.id);
+      setSavedVersion(row.version);
       setCustomer({ ...emptyCustomer, ...row.customer });
       setLines(row.lines.map((l: Record<string, unknown>) => ({ ...emptyLine, ...l, lineKind: (l.lineKind as string) || "part" })));
       setDate(String(row.document_date).slice(0, 10));
@@ -254,13 +256,13 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
           balance={balance}
           // Handlers
           message={message} setMessage={setMessage}
-          savedId={savedId} setSavedId={setSavedId}
+          savedId={savedId} setSavedId={setSavedId} savedVersion={savedVersion} setSavedVersion={setSavedVersion}
           isPending={isPending} setIsPending={setIsPending}
           onItemClick={openInvoice}
-          onNewClick={() => { setSavedId(undefined); setCustomer(emptyCustomer); setLines([emptyLine]); setDate(dateToday); setDueDate(""); setDelivery(100); setMethod("Accra delivery"); setDeliveryManual(false); setTax(0); setPaid(0); setNotes(""); setSalesRep(""); setDocumentNumber(""); setReceiptNumber(""); setStatus("draft"); setDocumentType("invoice"); setDocumentKind("consumable"); setPaymentMethod("Bank transfer"); setPaymentReference(""); setNewPayment(0); setPayments([]); setMessage(""); setActiveSection("edit"); }}
+          onNewClick={() => { setSavedId(undefined); setSavedVersion(undefined); setCustomer(emptyCustomer); setLines([emptyLine]); setDate(dateToday); setDueDate(""); setDelivery(100); setMethod("Accra delivery"); setDeliveryManual(false); setTax(0); setPaid(0); setNotes(""); setSalesRep(""); setDocumentNumber(""); setReceiptNumber(""); setStatus("draft"); setDocumentType("invoice"); setDocumentKind("consumable"); setPaymentMethod("Bank transfer"); setPaymentReference(""); setNewPayment(0); setPayments([]); setMessage(""); setActiveSection("edit"); }}
         />
-        {activeSection === "preview" && (
-          <InvoicePreview
+        <InvoicePreview
+            mobileHidden={activeSection!=="preview"}
             documentType={documentType}
             documentNumber={documentNumber}
             receiptNumber={receiptNumber}
@@ -289,7 +291,6 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
             onExportXls={() => exportData("xls")}
             canReceipt={canReceipt}
           />
-        )}
       </div>
       <span className="sr-only">Signed in subject: {subject}</span>
     </>

@@ -17,7 +17,7 @@ export default async function Home() {
   const subject = (session as typeof session & { subject?: string }).subject;
   return <div className="app-shell">
     <header className="topbar"><Link className="brand" href="/"><Image src="/raymond-gray-wordmark.png" alt="Raymond Gray" width={200} height={60} /><span className="brand-divider"/><span className="brand-unit">AUTO SALES</span></Link><div className="topbar-right"><span className="access-pill"><i/> INTERNAL WORKSPACE</span><span className="user-avatar">{(session.user?.name ?? "RG").slice(0,1).toUpperCase()}</span><form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}><button className="quiet-button" type="submit">Sign out</button></form></div></header>
-    <main className="workspace">
+    <main id="main-content" className="workspace">
       <div className="workspace-heading">
         <div>
           <p className="eyebrow">SALES OPERATIONS <span className="slash">/</span> DOCUMENTS</p>

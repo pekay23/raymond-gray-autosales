@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { issueDraft, recordPayment, saveDraft } from "@/app/actions";
+import { issueDraft, recordPayment, saveDraft, listPayments } from "@/app/actions";
 import { money } from "@/lib/utils";
 
 type Tab = "drafts" | "issued" | "receipts";
@@ -54,6 +54,7 @@ interface InvoiceFormProps {
   balance: number;
   message: string; setMessage: React.Dispatch<React.SetStateAction<string>>;
   savedId: string | undefined; setSavedId: React.Dispatch<React.SetStateAction<string | undefined>>;
+  savedVersion:number|undefined;setSavedVersion: React.Dispatch<React.SetStateAction<number|undefined>>;
   isPending: boolean; setIsPending: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
@@ -119,7 +120,7 @@ export function InvoiceForm({
   paymentMethod, setPaymentMethod,
   paymentReference, setPaymentReference,
   newPayment, setNewPayment,
-  payments,
+  payments, setPayments,
   documentNumber: _documentNumber, setDocumentNumber,
   receiptNumber: _receiptNumber, setReceiptNumber,
   status, setStatus,
@@ -131,7 +132,7 @@ export function InvoiceForm({
   total: _total,
   balance,
   message, setMessage,
-  savedId, setSavedId,
+  savedId, setSavedId, savedVersion,setSavedVersion,
   isPending, setIsPending,
 }: InvoiceFormProps) {
   const setLine = (i: number, key: keyof Line, value: string | number) =>
@@ -139,6 +140,7 @@ export function InvoiceForm({
 
   const draftPayload = () => ({
     id: savedId,
+    version: savedVersion,
     documentKind,
     documentDate: date,
     dueDate: dueDate || undefined,
@@ -156,8 +158,8 @@ export function InvoiceForm({
       setIsPending(true);
       setMessage("");
       try {
-        const { id } = await saveDraft(draftPayload());
-        setSavedId(id);
+        const { id,version } = await saveDraft(draftPayload());
+        setSavedId(id);setSavedVersion(version);
         setMessage("Draft saved");
       } catch (err: unknown) {
         setMessage(err instanceof Error ? err.message : "Failed to save");
@@ -176,6 +178,7 @@ export function InvoiceForm({
         setStatus(newStatus);
         setDocumentNumber(newDocNum);
         setReceiptNumber(newRecNum ?? "");
+        setPayments(await listPayments(id));
         setMessage("Invoice issued");
       } catch (err: unknown) {
         setMessage(err instanceof Error ? err.message : "Failed to issue");
@@ -194,6 +197,7 @@ export function InvoiceForm({
         setReceiptNumber(newReceipt);
         setPaid((prev) => prev + newPayment);
         setStatus(newStatus);
+        setPayments(await listPayments(savedId));setNewPayment(0);
         setMessage("Payment recorded");
       } catch (err: unknown) {
         setMessage(err instanceof Error ? err.message : "Failed to record payment");
@@ -202,7 +206,7 @@ export function InvoiceForm({
   };
 
   return (
-    <section className="invoice-editor" style={{ minHeight: "calc(100vh - 200px)" }}>
+    <section className={activeSection==="preview"?"invoice-editor mobile-hidden":"invoice-editor"} style={{ minHeight: "calc(100vh - 200px)" }}>
       <div className="editor-layout">
         <InvoiceList
           items={items}

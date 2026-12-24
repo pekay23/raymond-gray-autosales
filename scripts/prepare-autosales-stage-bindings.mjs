@@ -1,0 +1,7 @@
+import {readFileSync,writeFileSync} from 'node:fs';import {randomBytes} from 'node:crypto';import assert from 'node:assert/strict';
+const uri=new URL(readFileSync(0,'utf8').trim()),identity=JSON.parse(readFileSync(process.argv[2],'utf8'));
+assert.equal(uri.hostname,'ep-fragrant-dust-bjeauiau.c-3.eu-west-2.aws.neon.tech');assert.equal(uri.username,'rg_autosales_fixture_runtime');assert.equal(uri.pathname,'/autosales_fixture');uri.searchParams.set('sslmode','verify-full');
+assert.equal(identity.OIDC_ISSUER,'https://raymond-gray-auth-staging.mazisiparkes.workers.dev/api/auth');assert.equal(identity.OIDC_CLIENT_ID,'cloudflare-autosales-fixture');assert.equal(identity.OIDC_CALLBACK_URL,'https://raymond-gray-autosales-staging.mazisiparkes.workers.dev/api/auth/callback/raymond-gray');assert.equal(identity.users.length,2);assert.ok(identity.users.every(x=>/^preview-[0-9a-f-]+@example\.test$/.test(x.email)));
+const secret=randomBytes(48).toString('base64url'),token=randomBytes(48).toString('base64url');
+const env={DATABASE_URL:uri.href,AUTH_SECRET:secret,NEXTAUTH_SECRET:secret,STAGING_ACCESS_TOKEN:token,OIDC_CLIENT_SECRET:identity.OIDC_CLIENT_SECRET,OIDC_AUTH_STAGE_GATE_TOKEN:identity.OIDC_AUTH_STAGE_GATE_TOKEN,RG_AUTOSALES_FIXTURE_SUBJECTS:identity.users.map(x=>x.subject).join(',')};
+writeFileSync(process.argv[3],JSON.stringify(env),{mode:0o600,flag:'wx'});console.log('Private synthetic AutoSales runtime bindings prepared, exact restricted endpoint and identities verified.');
