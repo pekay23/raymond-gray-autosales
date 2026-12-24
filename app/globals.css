@@ -319,7 +319,20 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   html, body { width: 210mm; min-height: 0; margin: 0 !important; padding: 0 !important; background: var(--color-surface-white) !important; }
   body * { visibility: hidden !important; }
   .invoice-paper, .invoice-paper * { visibility: visible !important; }
-  .invoice-paper { position: absolute; top: 0; left: 0; width: 210mm; min-height: 297mm; margin: 0; padding: 15mm 14mm; box-shadow: none !important; break-after: auto; }
+  .invoice-paper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: 210mm;
+    height: 297mm;
+    min-height: 297mm;
+    margin: 0;
+    padding: 14mm;
+    box-shadow: none !important;
+    break-after: auto;
+    overflow: hidden;
+  }
   .paper-head, .paper-meta, .paper-customer, .paper-items, .paper-bottom, .payment-band, .payment-placeholder, .paper-footer { break-inside: avoid; }
   .paper-table-row { break-inside: avoid; }
   .topbar, .invoice-sidebar, .invoice-tabs, .mobile-tabs, .editor-footer, .preview-header, .preview-caption { display: none !important; }
