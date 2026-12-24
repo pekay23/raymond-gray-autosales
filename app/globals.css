@@ -316,7 +316,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
    ============================================ */
 @page { size: A4; margin: 0; }
 @media print {
-  html, body { width: 210mm; min-height: 0; margin: 0 !important; padding: 0 !important; background: var(--color-surface-white) !important; }
+  html, body { width: 210mm; min-height: 0; margin: 0 !important; padding: 0 !important; background: var(--color-surface-white) !important; overflow: visible !important; }
   body * { visibility: hidden !important; }
   .invoice-paper, .invoice-paper * { visibility: visible !important; }
   .invoice-paper {
@@ -325,10 +325,11 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
     left: 0;
     box-sizing: border-box;
     width: 210mm;
+    max-width: 210mm;
     height: 297mm;
     min-height: 297mm;
     margin: 0;
-    padding: 14mm;
+    padding: 19.05mm;
     box-shadow: none !important;
     break-after: auto;
     overflow: hidden;
