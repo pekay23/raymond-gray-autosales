@@ -328,6 +328,7 @@ export function InvoiceForm({
           </div>
           <div className="editor-footer">
             <div className="mobile-total-summary"><span>Total</span><strong>{money(_total)}</strong><span>Balance</span><strong>{money(balance)}</strong></div>
+            <span className="draft-recovery-note" aria-live="polite">{savedId ? "Saved draft · use Save draft after edits" : "Unsaved changes stay here until you save"}</span>
             <span className="save-status" role="status" aria-live="polite">{message}</span>
             <div className="footer-actions">
               <button className="secondary-button" onClick={save} disabled={isPending || status !== "draft"}>{isPending ? "Saving\u2026" : "Save draft"}</button>
