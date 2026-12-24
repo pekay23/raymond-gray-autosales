@@ -107,8 +107,7 @@ export function InvoicePreview({
       <article className="invoice-paper">
         <header className="paper-head">
           <div className="paper-brand">
-            <Image src="/RaymondgraylogoNoTextNoBG.png" alt="RG Autos" width={40} height={14} unoptimized style={{ verticalAlign: "middle", marginRight: "6px" }} />
-            <span className="paper-brand-name">RG AUTOS</span>
+            <Image src="/raymond-gray-wordmark.png" alt="Raymond Gray Autos" width={126} height={37} unoptimized className="paper-brand-wordmark" />
             <small>Raymond Gray Limited&nbsp; · &nbsp;3rd Mukose Link, Accra<br />0501 010 108&nbsp; · &nbsp;contactus@raymond-gray.org</small>
           </div>
           <div className="invoice-title">

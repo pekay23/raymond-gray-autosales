@@ -111,11 +111,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
 
   const logo = data.logoDataUrl ?? await loadLogo();
   const isProForma = data.type === "invoice" && data.status === "draft" && data.paid <= 0;
-  if (logo) pdf.addImage(logo, "PNG", left, y, 14, 14, undefined, "SLOW");
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(16);
-  pdf.setTextColor(...navy);
-  pdf.text("RG AUTOS", left + 18, y + 9);
+  if (logo) pdf.addImage(logo, "PNG", left, y, 45, 13, undefined, "SLOW");
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(17);
   pdf.setTextColor(...navy);

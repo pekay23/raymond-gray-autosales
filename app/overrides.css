@@ -79,8 +79,7 @@
   cursor: not-allowed;
 }
 .paper-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-width: 0; }
-.paper-brand img { flex: 0 0 auto; margin-right: 0 !important; }
-.paper-brand-name { font-weight: 700; font-size: 1rem; line-height: 1; color: var(--color-brand-navy-800); white-space: nowrap; }
+.paper-brand-wordmark { flex: 0 0 auto; width: 7.875rem; height: 2.3125rem; object-fit: contain; object-position: left center; }
 .paper-brand small { flex-basis: 100%; margin-left: 0.1rem; color: var(--color-text-tertiary); line-height: 1.35; }
 @media (max-width: 75rem) {
   .builder-grid { grid-template-columns: 1fr; }

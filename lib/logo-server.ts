@@ -9,11 +9,11 @@ export async function getLogoDataUrl(): Promise<string | undefined> {
       const {env}=getCloudflareContext();
       const assets=(env as unknown as {ASSETS?:{fetch(request:Request):Promise<Response>}}).ASSETS;
       if(!assets)return undefined;
-      const result=await assets.fetch(new Request("https://assets.invalid/RaymondgraylogoNoTextNoBG.png"));
+      const result=await assets.fetch(new Request("https://assets.invalid/raymond-gray-wordmark.png"));
       if(!result.ok)return undefined;
       return `data:image/png;base64,${Buffer.from(await result.arrayBuffer()).toString("base64")}`;
     }
-    const logoPath = join(process.cwd(), "public", "RaymondgraylogoNoTextNoBG.png");
+    const logoPath = join(process.cwd(), "public", "raymond-gray-wordmark.png");
     const data = await readFile(logoPath);
     return `data:image/png;base64,${data.toString("base64")}`;
   } catch {
