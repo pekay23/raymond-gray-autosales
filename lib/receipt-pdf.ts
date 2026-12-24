@@ -59,7 +59,9 @@ async function loadLogo(): Promise<string | undefined> {
 }
 
 export async function createReceiptPdf(data: ReceiptPdfData) {
-  const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+  // Keep text and vector geometry crisp while using jsPDF's strongest stream
+  // compression. The small transparent logo is embedded once per document.
+  const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true, precision: 2 });
   const left = 14;
   const right = 196;
   const pageBottom = 290;
@@ -108,7 +110,7 @@ export async function createReceiptPdf(data: ReceiptPdfData) {
   const ensure = (height: number) => { if (y + height > pageBottom) newPage(); };
 
   const logo = data.logoDataUrl ?? await loadLogo();
-  if (logo) pdf.addImage(logo, "PNG", left, y, 14, 14, undefined, "FAST");
+  if (logo) pdf.addImage(logo, "PNG", left, y, 14, 14, undefined, "SLOW");
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(16);
   pdf.setTextColor(...navy);
