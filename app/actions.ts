@@ -192,8 +192,10 @@ export async function issueDraft(id: string) {
   checkRateLimit(subject);
   
   const client = await assertDb().connect();
+  let transactionOpen = false;
   try {
     await client.query("BEGIN");
+    transactionOpen = true;
     
     const selected = await client.query("SELECT * FROM receipts WHERE id=$1 AND created_by_subject=$2 FOR UPDATE", [id, subject]);
     if (!selected.rowCount) throw new Error("Draft not found or access denied.");
@@ -247,16 +249,16 @@ export async function issueDraft(id: string) {
       );
     }
     
-    await client.query("COMMIT");
-    
     // Fetch new data for audit log
     const newData = await client.query("SELECT * FROM receipts WHERE id=$1", [id]);
     await logAudit(subject, "ISSUE", "receipt", id, oldData, newData.rows[0] ?? null, client);
+    await client.query("COMMIT");
+    transactionOpen = false;
     
     revalidatePath("/");
     return { id, status, documentNumber, receiptNumber };
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (transactionOpen) await client.query("ROLLBACK");
     throw error;
   } finally {
     client.release();
@@ -290,8 +292,10 @@ export async function recordPayment(id: string, amount: number, method: string, 
   const paymentInput = z.object({ amount: cents(100_000_000, false), method: z.string().min(1).max(80), reference: z.string().max(120) }).parse({ amount, method, reference });
   
   const client = await assertDb().connect();
+  let transactionOpen = false;
   try {
     await client.query("BEGIN");
+    transactionOpen = true;
     
     const found = await client.query("SELECT status, totals, document_date FROM receipts WHERE id=$1 AND created_by_subject=$2 FOR UPDATE", [id, subject]);
     if (!found.rowCount) throw new Error("Invoice not found or access denied.");
@@ -319,16 +323,16 @@ export async function recordPayment(id: string, amount: number, method: string, 
       [number, status, JSON.stringify(remaining), paymentInput.amount, id]
     );
     
-    await client.query("COMMIT");
-    
     // Fetch new data for audit log
     const newData = await client.query("SELECT * FROM receipts WHERE id=$1", [id]);
     await logAudit(subject, "PAYMENT", "receipt", id, oldData, newData.rows[0] ?? null, client);
+    await client.query("COMMIT");
+    transactionOpen = false;
     
     revalidatePath("/");
     return { receiptNumber: number, balance: remaining, status };
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (transactionOpen) await client.query("ROLLBACK");
     throw error;
   } finally {
     client.release();
