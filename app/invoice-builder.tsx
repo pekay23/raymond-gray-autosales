@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState, useCallback } from "react";
-import { listPayments, loadInvoice } from "./actions";
+import { useRouter } from "next/navigation";
+import { deleteDraft, listPayments, loadInvoice } from "./actions";
 import { createReceiptPdf, type ReceiptPdfData } from "@/lib/receipt-pdf";
 import { buildInvoiceRows, toCsv, toExcelXml } from "@/lib/exports.mjs";
 import { calculateTotals } from "@/lib/receipt-domain.mjs";
@@ -58,6 +59,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
   const [newPayment, setNewPayment] = useState(0);
   const [payments, setPayments] = useState<Array<{ receipt_number: string; received_at: string; amount: number; method: string; reference: string }>>([]);
   const [isPending, setIsPending] = useState(false);
+  const router = useRouter();
 
   const allDrafts = { drafts: drafts.map(mapRow), issued: issued.map(mapRow), receipts: receipts.map(mapRow) };
   const currentDrafts = allDrafts[activeTab] as { id: string; date: string; customer: string; total: number; documentNumber: string; status: string; document_kind?: string | null }[];
@@ -113,6 +115,17 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
       setMessage(e instanceof Error ? e.message : "Could not open invoice.");
     }
   });
+
+  const removeDraft = async (id: string) => {
+    try {
+      await deleteDraft(id);
+      if (savedId === id) setSavedId(undefined);
+      setMessage("Draft deleted.");
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not delete draft.");
+    }
+  };
 
   const invoiceData = useMemo(() => ({
     type: documentType,
@@ -260,6 +273,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
           isPending={isPending} setIsPending={setIsPending}
           onItemClick={openInvoice}
           onNewClick={() => { setSavedId(undefined); setSavedVersion(undefined); setCustomer(emptyCustomer); setLines([emptyLine]); setDate(dateToday); setDueDate(""); setDelivery(100); setMethod("Accra delivery"); setDeliveryManual(false); setTax(0); setPaid(0); setNotes(""); setSalesRep(""); setDocumentNumber(""); setReceiptNumber(""); setStatus("draft"); setDocumentType("invoice"); setDocumentKind("consumable"); setPaymentMethod("Bank transfer"); setPaymentReference(""); setNewPayment(0); setPayments([]); setMessage(""); setActiveSection("edit"); }}
+          onDraftDeleted={removeDraft}
         />
         <InvoicePreview
             mobileHidden={activeSection!=="preview"}

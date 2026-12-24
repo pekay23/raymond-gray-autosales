@@ -263,6 +263,10 @@
   ring: 2px solid var(--color-brand-teal-500);
   ring-offset: 2px solid var(--color-surface-white);
 }
+.invoice-list-item-row { display: flex; align-items: stretch; gap: 0.35rem; }
+.invoice-list-item-row .invoice-list-item { flex: 1; min-width: 0; }
+.delete-draft-button { align-self: center; border: 0; background: transparent; color: var(--color-text-tertiary); font-size: 0.7rem; padding: 0.5rem; }
+.delete-draft-button:hover, .delete-draft-button:focus-visible { color: #a45d54; text-decoration: underline; }
 
 /* ============================================
    PREVIEW HEADER

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { issueDraft, recordPayment, saveDraft, listPayments } from "@/app/actions";
+import { deleteDraft, issueDraft, recordPayment, saveDraft, listPayments } from "@/app/actions";
 import { money } from "@/lib/utils";
 
 type Tab = "drafts" | "issued" | "receipts";
@@ -27,6 +27,7 @@ interface InvoiceFormProps {
   subject: string;
   onItemClick: (id: string) => void;
   onNewClick: () => void;
+  onDraftDeleted: (id: string) => Promise<void>;
   customer: Customer; setCustomer: React.Dispatch<React.SetStateAction<Customer>>;
   lines: Line[]; setLines: React.Dispatch<React.SetStateAction<Line[]>>;
   date: string; setDate: React.Dispatch<React.SetStateAction<string>>;
@@ -62,7 +63,7 @@ const startTransition = (callback: () => void) => {
   Promise.resolve().then(callback);
 };
 
-function InvoiceList({ items, onItemClick, onNewClick, activeTab }: { items: InvoiceListItem[]; onItemClick: (id: string) => void; onNewClick: () => void; activeTab: Tab }) {
+function InvoiceList({ items, onItemClick, onNewClick, onDraftDeleted, activeTab }: { items: InvoiceListItem[]; onItemClick: (id: string) => void; onNewClick: () => void; onDraftDeleted: (id: string) => Promise<void>; activeTab: Tab }) {
   return (
     <aside className="invoice-sidebar" aria-label={`${activeTab} list`}>
       <div className="sidebar-header">
@@ -78,24 +79,13 @@ function InvoiceList({ items, onItemClick, onNewClick, activeTab }: { items: Inv
         ) : (
           items.map((item) => (
             <li key={item.id} role="listitem">
-              <button
-                type="button"
-                className="invoice-list-item w-full text-left"
-                onClick={() => onItemClick(item.id)}
-                aria-label={`${item.customer || "Unnamed"}, ${item.status}, total ${money(item.total)}`}
-                aria-pressed={false}
-              >
-                <div className="list-item-main">
-                  <span className="list-customer">{item.customer || "Unnamed"}</span>
-                  <span className="list-total">{money(item.total)}</span>
-                </div>
-                <div className="list-item-meta">
-                  <span className="list-date">{item.date}</span>
-                  <span className={`list-status ${item.status}`}>{item.status}</span>
-                  {item.documentNumber && <span className="list-doc-number">{item.documentNumber}</span>}
-                  {item.document_kind && <span className="list-kind">{item.document_kind}</span>}
-                </div>
-              </button>
+              <div className="invoice-list-item-row">
+                <button type="button" className="invoice-list-item w-full text-left" onClick={() => onItemClick(item.id)} aria-label={`${item.customer || "Unnamed"}, ${item.status}, total ${money(item.total)}`} aria-pressed={false}>
+                  <div className="list-item-main"><span className="list-customer">{item.customer || "Unnamed"}</span><span className="list-total">{money(item.total)}</span></div>
+                  <div className="list-item-meta"><span className="list-date">{item.date}</span><span className={`list-status ${item.status}`}>{item.status}</span>{item.documentNumber && <span className="list-doc-number">{item.documentNumber}</span>}{item.document_kind && <span className="list-kind">{item.document_kind}</span>}</div>
+                </button>
+                {activeTab === "drafts" && <button type="button" className="delete-draft-button" onClick={async () => { if (window.confirm("Delete this draft? This cannot be undone.")) await onDraftDeleted(item.id); }} aria-label={`Delete ${item.customer || "unnamed"} draft`}>Delete</button>}
+              </div>
             </li>
           ))
         )}
@@ -105,7 +95,7 @@ function InvoiceList({ items, onItemClick, onNewClick, activeTab }: { items: Inv
 }
 
 export function InvoiceForm({
-  items, activeTab, subject: _subject, onItemClick, onNewClick,
+  items, activeTab, subject: _subject, onItemClick, onNewClick, onDraftDeleted,
   customer, setCustomer,
   lines, setLines,
   date, setDate,
@@ -212,6 +202,7 @@ export function InvoiceForm({
           items={items}
           onItemClick={onItemClick}
           onNewClick={onNewClick}
+          onDraftDeleted={onDraftDeleted}
           activeTab={activeTab}
         />
         <div className="editor-main">

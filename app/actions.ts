@@ -265,6 +265,22 @@ export async function issueDraft(id: string) {
   }
 }
 
+export async function deleteDraft(id: string) {
+  const session = await auth();
+  const subject = (session as typeof session & { subject?: string } | null)?.subject;
+  if (!subject) throw new Error("Sign in with an approved AutoSales account to continue.");
+  checkRateLimit(subject);
+  const result = await assertDb().query(
+    `DELETE FROM receipts
+     WHERE id=$1 AND created_by_subject=$2 AND status='draft'
+     RETURNING id`,
+    [id, subject]
+  );
+  if (!result.rowCount) throw new Error("Draft not found, already issued, or access was denied.");
+  revalidatePath("/");
+  return { id };
+}
+
 export async function loadInvoice(id: string) {
   const session = await auth();
   const subject = (session as typeof session & { subject?: string } | null)?.subject;
