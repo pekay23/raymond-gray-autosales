@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { createReceiptPdf, type ReceiptPdfData } from "@/lib/receipt-pdf";
 import { getLogoDataUrl } from "@/lib/logo-server";
+import { loadServerPdfFont } from "@/lib/pdf-fonts-server";
 
 function assertDb() {
   const db=getDb();
@@ -72,7 +73,7 @@ export async function generateReceiptPdf(invoiceId: string): Promise<{ blob: Buf
     pdfData.logoDataUrl = logoDataUrl;
   }
   
-  const blob = await createReceiptPdf(pdfData);
+  const blob = await createReceiptPdf(pdfData, loadServerPdfFont);
   const buffer = Buffer.from(await blob.arrayBuffer());
   
   const stem = (pdfData.receiptNumber || pdfData.number || `receipt-${pdfData.date}`).replace(/[^A-Za-z0-9-]/g, "");
@@ -130,7 +131,7 @@ export async function generateInvoicePdf(invoiceId: string): Promise<{ blob: Buf
     logoDataUrl,
   };
   
-  const blob = await createReceiptPdf(pdfData);
+  const blob = await createReceiptPdf(pdfData, loadServerPdfFont);
   const buffer = Buffer.from(await blob.arrayBuffer());
   
   const stem = (pdfData.number || `invoice-${pdfData.date}`).replace(/[^A-Za-z0-9-]/g, "");
