@@ -97,9 +97,9 @@ export function InvoicePreview({
           <button className="action-primary" onClick={() => onPrint("invoice")} aria-label="Print invoice preview">Print invoice</button>
           <button onClick={() => onPrint("receipt")} disabled={!canReceipt}>Print receipt</button>
           <button onClick={onSavePdf} disabled={documentType === "receipt" && !canReceipt}>Save PDF</button>
-          <button onClick={onSharePdf} disabled={!canReceipt}>Share PDF</button>
-          <button onClick={onEmail} disabled={!canReceipt}>Email</button>
-          <button onClick={onWhatsApp} disabled={!canReceipt}>WhatsApp</button>
+          <button onClick={onSharePdf} disabled={documentType === "receipt" ? !canReceipt : status === "draft"}>Share PDF</button>
+          <button onClick={onEmail} disabled={documentType === "receipt" ? !canReceipt : status === "draft"}>Email</button>
+          <button onClick={onWhatsApp} disabled={documentType === "receipt" ? !canReceipt : status === "draft"}>WhatsApp</button>
           <button onClick={onExportCsv}>CSV</button>
           <button onClick={onExportXls}>Excel</button>
         </div>
@@ -236,7 +236,7 @@ export function InvoicePreview({
       </article>
       <div className="preview-caption">
         <span>↗</span>
-        <p>Save downloads the receipt PDF. Share opens your device&apos;s share options when supported; email and WhatsApp prepare a message and download the PDF to attach.</p>
+        <p>Save downloads the displayed PDF. Share opens your device&apos;s share options when supported; email and WhatsApp prepare a message and download the PDF to attach.</p>
       </div>
     </aside>
   );

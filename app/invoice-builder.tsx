@@ -169,9 +169,9 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
     else download(`${stem}.xls`, "application/vnd.ms-excel;charset=utf-8", toExcelXml(rows));
   }, [download, invoiceData]);
 
-  const receiptStem = useCallback(() => `${(receiptNumber || documentNumber || `receipt-${date}`).replace(/[^A-Za-z0-9-]/g, "")}.pdf`, [receiptNumber, documentNumber, date]);
+  const receiptStem = useCallback(() => `${((documentType === "receipt" ? receiptNumber : documentNumber) || `draft-${date}`).replace(/[^A-Za-z0-9-]/g, "")}.pdf`, [documentType, receiptNumber, documentNumber, date]);
 
-  const buildPdf = useCallback(async () => createReceiptPdf({ ...invoiceData, type: "receipt" } as ReceiptPdfData), [invoiceData]);
+  const buildPdf = useCallback(async () => createReceiptPdf({ ...invoiceData, status: status.toLowerCase() } as ReceiptPdfData), [invoiceData, status]);
 
   const saveReceiptPdf = useCallback(async () => {
     try {
@@ -186,30 +186,31 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
       const blob = await buildPdf();
       const file = new File([blob], receiptStem(), { type: "application/pdf" });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `Raymond Gray receipt ${receiptNumber}`, text: `Receipt ${receiptNumber} · ${customer.name}` });
-        setMessage("Receipt shared.");
+        await navigator.share({ files: [file], title: `Raymond Gray ${documentType} ${documentType === "receipt" ? receiptNumber : documentNumber}`, text: customer.name });
+        setMessage("Document shared.");
       } else { download(receiptStem(), "application/pdf", blob); setMessage("PDF saved. Attach it from Downloads or Files to share it."); }
     } catch (error) { if (error instanceof Error && error.name === "AbortError") return; setMessage("Could not share the receipt PDF."); }
-  }, [download, receiptStem, buildPdf, receiptNumber, customer]);
+  }, [download, receiptStem, buildPdf, receiptNumber, documentNumber, documentType, customer]);
 
   const emailReceipt = useCallback(async () => {
     if (!customer.email) { setMessage("Add the customer email address first."); return; }
     try {
       download(receiptStem(), "application/pdf", await buildPdf());
-      const subject = encodeURIComponent(`Raymond Gray receipt ${receiptNumber}`);
-      const body = encodeURIComponent(`Hello ${customer.contact || customer.name},\n\nPlease find your Raymond Gray payment receipt ${receiptNumber} for ${money(Number(invoiceData.payments[0]?.amount ?? 0))}.\n\nAttach the downloaded PDF before sending.\n\nRaymond Gray Limited`);
+      const label = documentType === "receipt" ? `payment receipt ${receiptNumber}` : `invoice ${documentNumber}`;
+      const subject = encodeURIComponent(`Raymond Gray ${label}`);
+      const body = encodeURIComponent(`Hello ${customer.contact || customer.name},\n\nPlease find your Raymond Gray ${label}.\n\nAttach the downloaded PDF before sending.\n\nRaymond Gray Limited`);
       window.location.href = `mailto:${encodeURIComponent(customer.email)}?subject=${subject}&body=${body}`;
-      setMessage("Receipt saved. Attach it to the email draft before sending.");
+      setMessage("PDF saved. Attach it to the email draft before sending.");
     } catch { setMessage("Could not prepare the receipt email."); }
-  }, [download, receiptStem, buildPdf, receiptNumber, customer, invoiceData]);
+  }, [download, receiptStem, buildPdf, receiptNumber, documentNumber, documentType, customer]);
 
   const whatsappReceipt = useCallback(async () => {
     const digits = (customer.phone || "").replace(/\D/g, "");
     const recipient = digits.startsWith("233") ? digits : digits.startsWith("0") ? `233${digits.slice(1)}` : digits.length === 9 ? `233${digits}` : digits;
     if (!recipient) { setMessage("Add the customer phone number first."); return; }
     const tab = window.open("about:blank", "_blank", "noopener,noreferrer");
-    try { download(receiptStem(), "application/pdf", await buildPdf()); const text = encodeURIComponent(`Hello ${customer.contact || customer.name}, please find your Raymond Gray payment receipt ${receiptNumber} for ${money(Number(invoiceData.payments[0]?.amount ?? 0))}. Attach the downloaded PDF before sending.`); if (tab) tab.location.href = `https://wa.me/${recipient}?text=${text}`; else window.location.href = `https://wa.me/${recipient}?text=${text}`; setMessage("Receipt saved. Attach it in WhatsApp before sending."); } catch { tab?.close(); setMessage("Could not prepare the WhatsApp message."); }
-  }, [download, receiptStem, buildPdf, receiptNumber, customer, invoiceData]);
+    try { download(receiptStem(), "application/pdf", await buildPdf()); const label = documentType === "receipt" ? `payment receipt ${receiptNumber}` : `invoice ${documentNumber}`; const text = encodeURIComponent(`Hello ${customer.contact || customer.name}, please find your Raymond Gray ${label}. Attach the downloaded PDF before sending.`); if (tab) tab.location.href = `https://wa.me/${recipient}?text=${text}`; else window.location.href = `https://wa.me/${recipient}?text=${text}`; setMessage("PDF saved. Attach it in WhatsApp before sending."); } catch { tab?.close(); setMessage("Could not prepare the WhatsApp message."); }
+  }, [download, receiptStem, buildPdf, receiptNumber, documentNumber, documentType, customer]);
 
   const printDocument = useCallback((type: "invoice" | "receipt") => {
     if (type === "receipt" && !receiptNumber) return;
