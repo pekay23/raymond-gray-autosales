@@ -96,7 +96,7 @@ export function InvoicePreview({
         <div className="export-actions">
           <button className="action-primary" onClick={() => onPrint("invoice")} aria-label="Print invoice preview">Print invoice</button>
           <button onClick={() => onPrint("receipt")} disabled={!canReceipt}>Print receipt</button>
-          <button onClick={onSavePdf} disabled={!canReceipt}>Save PDF</button>
+          <button onClick={onSavePdf} disabled={documentType === "receipt" && !canReceipt}>Save PDF</button>
           <button onClick={onSharePdf} disabled={!canReceipt}>Share PDF</button>
           <button onClick={onEmail} disabled={!canReceipt}>Email</button>
           <button onClick={onWhatsApp} disabled={!canReceipt}>WhatsApp</button>

@@ -84,13 +84,13 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
   const deliveryAmount = deliveryManual ? (Number(delivery) || 0) : method.toLowerCase().includes("accra") ? (subtotal > 1000 ? 0 : 100) : (Number(delivery) || 0);
   const { total, balance } = useMemo(() => calculateTotals(lines, deliveryAmount + Number(tax), Number(paid)), [lines, deliveryAmount, tax, paid]);
 
-  const startTransition = (callback: () => void) => { setIsPending(true); Promise.resolve().then(callback).finally(() => setIsPending(false)); };
-
-  const openInvoice = (id: string) => startTransition(async () => {
+  const openInvoice = async (id: string, duplicate = false) => {
+    setIsPending(true);
     try {
       const row = await loadInvoice(id);
-      setSavedId(row.id);
-      setSavedVersion(row.version);
+      const existingPayments = duplicate ? [] : await listPayments(id);
+      setSavedId(duplicate ? undefined : row.id);
+      setSavedVersion(duplicate ? undefined : row.version);
       setCustomer({ ...emptyCustomer, ...row.customer });
       setLines(row.lines.map((l: Record<string, unknown>) => ({ ...emptyLine, ...l, lineKind: (l.lineKind as string) || "part" })));
       setDate(String(row.document_date).slice(0, 10));
@@ -98,23 +98,24 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
       setDelivery(Number(row.delivery.amount));
       setMethod(row.delivery.method);
       setTax(Number(row.totals.tax ?? 0));
-      setPaid(Number(row.payment.amountPaid ?? 0));
+      setPaid(duplicate ? 0 : Number(row.payment.amountPaid ?? 0));
       setPaymentMethod(row.payment.method || "Bank transfer");
-      setPaymentReference(row.payment.reference || "");
+      setPaymentReference(duplicate ? "" : row.payment.reference || "");
       setNewPayment(0);
       setNotes(row.notes);
       setSalesRep(row.sales_rep || "");
-      setDocumentNumber(row.document_number ?? "");
-      setReceiptNumber(row.receipt_number ?? "");
-      setStatus(row.status);
+      setDocumentNumber(duplicate ? "" : row.document_number ?? "");
+      setReceiptNumber(duplicate ? "" : row.receipt_number ?? "");
+      setStatus(duplicate ? "draft" : row.status);
+      setDocumentType("invoice");
       setDocumentKind(row.document_kind === "automobile_works" ? "automobile_works" : "consumable");
-      setPayments(await listPayments(id));
-      setMessage(`Opened ${row.document_number || "draft invoice"}.`);
+      setPayments(existingPayments);
+      setMessage(duplicate ? "Invoice copied to a new draft. Save it when ready." : `Opened ${row.document_number || "draft invoice"}.`);
       setActiveSection("edit");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Could not open invoice.");
-    }
-  });
+    } finally { setIsPending(false); }
+  };
 
   const removeDraft = async (id: string) => {
     try {
@@ -126,10 +127,7 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
       setMessage(error instanceof Error ? error.message : "Could not delete draft.");
     }
   };
-  const duplicateInvoice = (id: string) => {
-    void openInvoice(id);
-    setTimeout(() => { setSavedId(undefined); setSavedVersion(undefined); setStatus("draft"); setDocumentNumber(""); setReceiptNumber(""); setMessage("Invoice duplicated as a new draft. Save it when ready."); setActiveTab("drafts"); }, 50);
-  };
+  const duplicateInvoice = (id: string) => { void openInvoice(id, true); };
 
   const invoiceData = useMemo(() => ({
     type: documentType,
@@ -176,8 +174,12 @@ export default function InvoiceBuilder({ drafts, issued, receipts, subject }: In
   const buildPdf = useCallback(async () => createReceiptPdf({ ...invoiceData, type: "receipt" } as ReceiptPdfData), [invoiceData]);
 
   const saveReceiptPdf = useCallback(async () => {
-    try { download(receiptStem(), "application/pdf", await buildPdf()); setMessage("Receipt PDF saved to this device."); } catch { setMessage("Could not create the receipt PDF."); }
-  }, [download, receiptStem, buildPdf]);
+    try {
+      if (documentType === "receipt") download(receiptStem(), "application/pdf", await buildPdf());
+      else download(`${(documentNumber || `draft-${date}`).replace(/[^A-Za-z0-9-]/g, "")}.pdf`, "application/pdf", await createReceiptPdf({ ...invoiceData, status: status.toLowerCase() } as ReceiptPdfData));
+      setMessage("PDF saved to this device.");
+    } catch { setMessage("Could not create the PDF."); }
+  }, [download, receiptStem, buildPdf, documentType, documentNumber, date, invoiceData, status]);
 
   const shareReceiptPdf = useCallback(async () => {
     try {

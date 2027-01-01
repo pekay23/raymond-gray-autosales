@@ -85,7 +85,7 @@ function InvoiceList({ items, onItemClick, onNewClick, onDraftDeleted, onDraftDu
                   <div className="list-item-meta"><span className="list-date">{item.date}</span><span className={`list-status ${item.status}`}>{item.status}</span>{item.documentNumber && <span className="list-doc-number">{item.documentNumber}</span>}{item.document_kind && <span className="list-kind">{item.document_kind}</span>}</div>
                 </button>
                 {activeTab === "drafts" && <button type="button" className="delete-draft-button" onClick={async () => { if (window.confirm("Delete this draft? This cannot be undone.")) await onDraftDeleted(item.id); }} aria-label={`Delete ${item.customer || "unnamed"} draft`}>Delete</button>}
-                {activeTab === "issued" && <button type="button" className="duplicate-draft-button" onClick={() => onDraftDuplicated(item.id)} aria-label={`Duplicate ${item.customer || "unnamed"} invoice`}>Duplicate</button>}
+                {activeTab !== "receipts" && <button type="button" className="duplicate-draft-button" onClick={() => onDraftDuplicated(item.id)} aria-label={`Duplicate ${item.customer || "unnamed"} invoice`}>Duplicate</button>}
               </div>
             </li>
           ))

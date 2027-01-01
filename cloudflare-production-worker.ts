@@ -1,7 +1,7 @@
 // Private production preflight only until owner approval and validated exact schema + source credential continuity.
 import { Client } from "pg";
 import { getToken } from "next-auth/jwt";
-// @ts-expect-error OpenNext generates this module after TypeScript validation
+// @ts-ignore OpenNext generates this module during the build
 import handler from "./.open-next/worker.js";
 import { withCloudflareRequestScope } from "./lib/cloudflare-request-scope";
 const host="autosales.raymond-gray.org",origin="https://"+host;
