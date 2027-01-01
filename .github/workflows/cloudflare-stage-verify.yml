@@ -1,0 +1,42 @@
+name: Cloudflare stage verification
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [codex/autosales-stage-functional-review, codex/autosales-pdf-stage-review]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: autosales-stage-verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - name: Install pinned disposable fixture dependencies
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/autosales-pglite-fixture"
+          cd "$RUNNER_TEMP/autosales-pglite-fixture"
+          printf '{"private":true,"dependencies":{"@electric-sql/pglite":"0.3.16","@electric-sql/pglite-socket":"0.0.20"}}\n' > package.json
+          bun install --ignore-scripts
+      - name: Run synthetic-only invoice, ownership, PDF and migration fixtures
+        shell: bash
+        run: |
+          unset DATABASE_URL AUTH_SECRET NEXTAUTH_SECRET OIDC_CLIENT_SECRET CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+          RG_FIXTURE_AUTH_PACKAGE="$RUNNER_TEMP/autosales-pglite-fixture/package.json" bun run test:fixtures
+      - run: bun run lint
+      - run: bun run typecheck
+      - name: Build Cloudflare Worker
+        run: bunx opennextjs-cloudflare build
+      - name: Validate existing protected functional stage (no upload)
+        run: bunx wrangler deploy --config wrangler.functional-stage.jsonc --dry-run

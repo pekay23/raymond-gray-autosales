@@ -1,5 +1,5 @@
 // Local compatibility probe only. Do not publish or route production traffic here.
-// @ts-expect-error OpenNext generates this module after TypeScript validation
+// @ts-ignore OpenNext generates this module during the build
 import handler from "./.open-next/worker.js";
 import { withCloudflareRequestScope } from "./lib/cloudflare-request-scope";
 

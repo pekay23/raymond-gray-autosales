@@ -197,7 +197,7 @@ export async function issueDraft(id: string) {
     await client.query("BEGIN");
     transactionOpen = true;
     
-    const selected = await client.query("SELECT * FROM receipts WHERE id=$1 AND created_by_subject=$2 FOR UPDATE", [id, subject]);
+    const selected = await client.query("SELECT *, EXTRACT(YEAR FROM document_date)::int AS document_year FROM receipts WHERE id=$1 AND created_by_subject=$2 FOR UPDATE", [id, subject]);
     if (!selected.rowCount) throw new Error("Draft not found or access denied.");
     
     const row = selected.rows[0];
@@ -226,7 +226,7 @@ export async function issueDraft(id: string) {
     await client.query("UPDATE receipts SET totals=$1 WHERE id=$2", [JSON.stringify({ subtotal: computed.subtotal, total: computed.total, balance: computed.balance, tax }), id]);
     
     const invoiceSeq = await client.query<{ n: string }>("SELECT nextval('autosales_invoice_number_seq') AS n");
-    const year = Number(String(row.document_date).slice(0, 4)) || new Date().getUTCFullYear();
+    const year = Number(row.document_year);
     const documentNumber = `RG-INV-${year}-${invoiceSeq.rows[0].n.padStart(6, "0")}`;
     
     let receiptNumber: string | null = null;
@@ -313,7 +313,7 @@ export async function recordPayment(id: string, amount: number, method: string, 
     await client.query("BEGIN");
     transactionOpen = true;
     
-    const found = await client.query("SELECT status, totals, document_date FROM receipts WHERE id=$1 AND created_by_subject=$2 FOR UPDATE", [id, subject]);
+    const found = await client.query("SELECT status, totals, EXTRACT(YEAR FROM document_date)::int AS document_year FROM receipts WHERE id=$1 AND created_by_subject=$2 FOR UPDATE", [id, subject]);
     if (!found.rowCount) throw new Error("Invoice not found or access denied.");
     
     const oldData = { ...found.rows[0] };
@@ -323,7 +323,7 @@ export async function recordPayment(id: string, amount: number, method: string, 
     if (paymentInput.amount > Number(totals.balance)) throw new Error("Payment exceeds the remaining balance.");
     
     const sequence = await client.query<{ n: string }>("SELECT nextval('autosales_receipt_number_seq') AS n");
-    const year = Number(String(found.rows[0].document_date).slice(0, 4)) || new Date().getUTCFullYear();
+    const year = Number(found.rows[0].document_year);
     const number = `RG-RCT-${year}-${sequence.rows[0].n.padStart(6, "0")}`;
     
     await client.query(
